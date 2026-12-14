@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="tete(titre)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titre} + ' · Don & Vous'">Don &amp; Vous</title>
+    <meta name="description" content="Don & Vous : donnez et récupérez gratuitement des objets entre particuliers, près de chez vous.">
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin th:href="@{/fonts/plus-jakarta-sans-latin.woff2}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <!-- Le jeton CSRF n'est présent que pour un utilisateur connecté : les pages anonymes restent partageables par un cache. -->
+    <th:block sec:authorize="isAuthenticated()" th:if="${_csrf != null}">
+        <meta name="csrf-entete" th:content="${_csrf.headerName}">
+        <meta name="csrf-jeton" th:content="${_csrf.token}">
+    </th:block>
+    <script th:src="@{/js/site.js}" defer></script>
+</head>
+<body>
+
+<svg th:fragment="icone(nom)" class="icone" aria-hidden="true" focusable="false"><use th:attr="href=@{/img/icones.svg} + '#' + ${nom}"></use></svg>
+
+<header class="bandeau" th:fragment="bandeau">
+    <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+    <div class="conteneur">
+        <a class="logo" th:href="@{/}"><img th:src="@{/img/logo.svg}" alt="" width="36" height="36">Don <span>&amp;</span> Vous</a>
+        <!-- Affiché par le script sur petit écran ; sans JavaScript, le menu reste déplié. -->
+        <button class="bouton-menu" type="button" aria-expanded="false" aria-controls="nav-principale" hidden>
+            Menu<span class="pastille" th:if="${nbNotifications != null and nbNotifications > 0}" th:text="${nbNotifications}">2</span>
+        </button>
+        <nav class="nav" id="nav-principale" aria-label="Navigation principale">
+            <ul class="nav-liens">
+                <li><a th:href="@{/annonces}"><svg th:replace="~{fragments/page :: icone('recherche')}"></svg>Annonces</a></li>
+                <li><a th:href="@{/lots}"><svg th:replace="~{fragments/page :: icone('carton')}"></svg>Lots</a></li>
+                <li><a th:href="@{/#comment-ca-marche}" sec:authorize="isAnonymous()">Comment ça marche</a></li>
+                <th:block sec:authorize="hasRole('ADMIN')">
+                    <li><a th:href="@{/admin/annonces}"><svg th:replace="~{fragments/page :: icone('bouclier')}"></svg>Modération</a></li>
+                    <li><a th:href="@{/admin/utilisateurs}">Comptes</a></li>
+                    <li><a th:href="@{/admin/journal}">Journal</a></li>
+                </th:block>
+            </ul>
+
+            <div class="nav-actions" sec:authorize="isAnonymous()">
+                <a class="bouton discret" th:href="@{/connexion}">Se connecter</a>
+                <a class="bouton" th:href="@{/inscription}">Créer un compte</a>
+            </div>
+
+            <div class="nav-actions" sec:authorize="isAuthenticated()"
+                 th:with="nom=${compteCourant != null ? compteCourant.nomAffiche : #authentication.principal.nomAffiche},
+                          avatar=${compteCourant != null ? compteCourant.avatar() : 'neutre'}">
+                <a class="bouton accent petit" sec:authorize="hasRole('MEMBRE')" th:href="@{/annonces/nouvelle}">
+                    <svg th:replace="~{fragments/page :: icone('plus')}"></svg>Donner un objet</a>
+                <a class="bouton-icone" sec:authorize="hasRole('MEMBRE')" th:href="@{/moi/notifications}"
+                   th:attr="aria-label=${nbNotifications != null and nbNotifications > 0} ? |Notifications (${nbNotifications} non lues)| : 'Notifications'">
+                    <svg th:replace="~{fragments/page :: icone('cloche')}"></svg>
+                    <span class="pastille" th:if="${nbNotifications != null and nbNotifications > 0}" th:text="${nbNotifications}" aria-hidden="true">2</span>
+                </a>
+                <details class="menu-compte">
+                    <summary>
+                        <img class="avatar" th:src="@{/img/avatars/{a}.svg(a=${avatar})}" alt="" width="34" height="34">
+                        <span class="nom-compte" th:text="${nom}">Alice</span>
+                        <svg class="icone chevron" aria-hidden="true"><use th:attr="href=@{/img/icones.svg} + '#chevron'"></use></svg>
+                    </summary>
+                    <div class="menu-compte__panneau">
+                        <div class="menu-compte__entete">
+                            <strong th:text="${nom}">Alice</strong>
+                            <span sec:authorize="hasRole('MEMBRE')">Membre</span><span sec:authorize="hasRole('ADMIN')">Administration</span>
+                        </div>
+                        <ul>
+                            <li><a th:href="@{/moi}"><svg th:replace="~{fragments/page :: icone('profil')}"></svg>Mon compte</a></li>
+                            <th:block sec:authorize="hasRole('MEMBRE')">
+                                <li th:if="${compteCourant != null}"><a th:href="@{/utilisateurs/{id}(id=${compteCourant.id})}">
+                                    <svg th:replace="~{fragments/page :: icone('oeil')}"></svg>Mon profil public</a></li>
+                                <li><a th:href="@{/moi/annonces}"><svg th:replace="~{fragments/page :: icone('publier')}"></svg>Mes annonces</a></li>
+                                <li><a th:href="@{/moi/lots}"><svg th:replace="~{fragments/page :: icone('carton')}"></svg>Mes lots</a></li>
+                                <li><a th:href="@{/moi/reservations}"><svg th:replace="~{fragments/page :: icone('calendrier')}"></svg>Mes réservations</a></li>
+                                <li><a th:href="@{/moi/conversations}"><svg th:replace="~{fragments/page :: icone('message')}"></svg>Messages</a></li>
+                                <li><a th:href="@{/moi/favoris}"><svg th:replace="~{fragments/page :: icone('coeur')}"></svg>Favoris</a></li>
+                                <li><a th:href="@{/moi/recherches}"><svg th:replace="~{fragments/page :: icone('signet')}"></svg>Recherches sauvegardées</a></li>
+                                <li><a th:href="@{/moi/notifications}"><svg th:replace="~{fragments/page :: icone('cloche')}"></svg>Notifications
+                                    <span class="pastille" th:if="${nbNotifications != null and nbNotifications > 0}" th:text="${nbNotifications}">2</span></a></li>
+                            </th:block>
+                            <th:block sec:authorize="hasRole('ADMIN')">
+                                <li><a th:href="@{/admin/annonces}"><svg th:replace="~{fragments/page :: icone('bouclier')}"></svg>Modération</a></li>
+                                <li><a th:href="@{/admin/utilisateurs}"><svg th:replace="~{fragments/page :: icone('profil')}"></svg>Comptes</a></li>
+                                <li><a th:href="@{/admin/journal}"><svg th:replace="~{fragments/page :: icone('signet')}"></svg>Journal</a></li>
+                            </th:block>
+                            <li class="separateur" role="presentation"></li>
+                            <li>
+                                <form th:action="@{/deconnexion}" method="post">
+                                    <button type="submit"><svg th:replace="~{fragments/page :: icone('sortie')}"></svg>Déconnexion</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </details>
+            </div>
+        </nav>
+    </div>
+</header>
+
+<div th:fragment="messages">
+    <div class="alerte succes" role="status" th:if="${succes}" th:text="${succes}">Succès</div>
+    <div class="alerte erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</div>
+</div>
+
+<!-- Carte d'annonce. L'image est l'illustration de la catégorie : les annonces n'ont pas de photo. -->
+<article th:fragment="carteAnnonce(a)" class="carte-annonce">
+    <div class="carte-annonce__image">
+        <img th:src="@{/img/categories/{f}.svg(f=${a.categorie.illustration})}" alt="" loading="lazy" width="320" height="240">
+        <span th:replace="~{fragments/page :: disponibilite(${a.disponibilite}, ${a.disponibilite.libelle})}"></span>
+    </div>
+    <div class="carte-annonce__corps">
+        <p class="carte-annonce__categorie" th:text="${a.categorie.libelle}">Mobilier</p>
+        <h3><a th:href="@{/annonces/{id}(id=${a.id})}" th:text="${a.titre}">Vélo</a></h3>
+        <p class="carte-annonce__description" th:if="${a.description}" th:text="${a.description}">Description</p>
+    </div>
+    <div class="carte-annonce__pied">
+        <span class="lieu" th:if="${a.departementCode != null}">
+            <svg th:replace="~{fragments/page :: icone('lieu')}"></svg>
+            <span th:text="${a.ville != null ? a.ville + ' (' + a.departementCode + ')' : a.departementNom + ' (' + a.departementCode + ')'}">Lyon (69)</span>
+        </span>
+        <span class="lien-fleche" aria-hidden="true">Voir<svg th:replace="~{fragments/page :: icone('fleche')}"></svg></span>
+    </div>
+</article>
+
+<div th:fragment="vide(titre, texte)" class="etat-vide">
+    <img th:src="@{/img/vide.svg}" alt="" width="150" height="112">
+    <strong th:text="${titre}">Rien ici</strong>
+    <p th:text="${texte}">Explication.</p>
+</div>
+
+<nav class="pagination" th:fragment="pagination(page)" th:if="${page.totalPages > 1}" aria-label="Pagination">
+    <!-- th:href refuse les références de bean (@...) : l'URL est calculée dans th:with. -->
+    <a th:if="${page.hasPrevious()}" th:with="lien=${@affichage.page(page.number - 1)}" th:href="${lien}">← Précédente</a>
+    <span th:text="|Page ${page.number + 1} sur ${page.totalPages}|">Page 1 sur 3</span>
+    <a th:if="${page.hasNext()}" th:with="lien=${@affichage.page(page.number + 1)}" th:href="${lien}">Suivante →</a>
+</nav>
+
+<span th:fragment="disponibilite(valeur, libelle)" class="etiquette"
+      th:classappend="${#strings.toLowerCase(valeur)}" th:text="${libelle}">Disponible</span>
+
+<footer th:fragment="pied" class="pied">
+    <div class="conteneur">
+        <div class="pied__grille">
+            <div>
+                <a class="logo" th:href="@{/}"><img th:src="@{/img/logo.svg}" alt="" width="36" height="36">Don <span>&amp;</span> Vous</a>
+                <p>Donnez une seconde vie à vos objets et trouvez gratuitement ce dont vous avez besoin, près de chez vous.</p>
+            </div>
+            <div>
+                <h2>Découvrir</h2>
+                <ul>
+                    <li><a th:href="@{/annonces}">Toutes les annonces</a></li>
+                    <li><a th:href="@{/annonces(disponibles=true)}">Objets disponibles</a></li>
+                    <li><a th:href="@{/lots}">Lots d'objets</a></li>
+                    <li><a th:href="@{/#categories}">Catégories</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2>Mon espace</h2>
+                <ul sec:authorize="isAnonymous()">
+                    <li><a th:href="@{/inscription}">Créer un compte</a></li>
+                    <li><a th:href="@{/connexion}">Se connecter</a></li>
+                    <li><a th:href="@{/#comment-ca-marche}">Comment ça marche</a></li>
+                </ul>
+                <ul sec:authorize="hasRole('MEMBRE')">
+                    <li><a th:href="@{/annonces/nouvelle}">Donner un objet</a></li>
+                    <li><a th:href="@{/moi/annonces}">Mes annonces</a></li>
+                    <li><a th:href="@{/moi/conversations}">Messages</a></li>
+                </ul>
+                <ul sec:authorize="hasRole('ADMIN')">
+                    <li><a th:href="@{/admin/annonces}">Modération</a></li>
+                    <li><a th:href="@{/admin/journal}">Journal</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2>Développeurs</h2>
+                <ul>
+                    <li>API HAL sur les mêmes URL, avec <code>Accept: application/hal+json</code></li>
+                </ul>
+            </div>
+        </div>
+        <div class="pied__bas">
+            <span>Don &amp; Vous — plateforme de dons d'objets entre particuliers</span>
+            <span>Projet de TP Web serveur (Spring Boot)</span>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

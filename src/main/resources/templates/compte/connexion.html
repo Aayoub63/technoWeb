@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Connexion')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div class="carte authentification">
+        <div class="authentification__visuel">
+            <img th:src="@{/img/accueil.svg}" alt="" width="560" height="440">
+            <h2>Heureux de vous revoir</h2>
+            <p>Retrouvez vos annonces, vos messages et les objets qui vous intéressent.</p>
+        </div>
+        <div class="authentification__formulaire">
+            <div th:replace="~{fragments/page :: messages}"></div>
+            <h1>Connexion</h1>
+            <div class="alerte erreur" role="alert" th:if="${param.erreur}">Identifiants invalides, ou compte suspendu.</div>
+            <div class="alerte erreur" role="alert" th:if="${param.bloque}">
+                Trop de tentatives de connexion échouées. Réessayez dans quelques minutes.
+            </div>
+            <form th:action="@{/connexion}" method="post">
+                <!-- Validé côté serveur : seules /annonces/{id} et /lots/{id} sont acceptées. -->
+                <input type="hidden" name="retour" th:if="${param.retour}" th:value="${param.retour[0]}">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" autocomplete="username" required autofocus>
+                <label for="motDePasse">Mot de passe</label>
+                <input type="password" id="motDePasse" name="motDePasse" autocomplete="current-password" required>
+                <div class="actions"><button class="bouton plein grand" type="submit">Se connecter</button></div>
+            </form>
+            <p class="authentification__bas">Pas encore de compte ? <a th:href="@{/inscription}">Créer un compte gratuit</a></p>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

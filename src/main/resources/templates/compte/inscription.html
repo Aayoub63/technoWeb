@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Inscription')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div class="carte authentification">
+        <div class="authentification__visuel">
+            <img th:src="@{/img/categories/autre.svg}" alt="" width="320" height="240">
+            <h2>Rejoignez la communauté</h2>
+            <p>Donnez ce qui ne vous sert plus, trouvez ce dont vous avez besoin. Gratuitement, près de chez vous.</p>
+        </div>
+        <div class="authentification__formulaire">
+            <h1>Créer un compte</h1>
+            <div class="alerte erreur" role="alert" th:if="${erreurGlobale}" th:text="${erreurGlobale}"></div>
+            <form th:action="@{/inscription}" th:object="${inscription}" method="post">
+                <label for="email">Email</label>
+                <input type="email" id="email" th:field="*{email}" autocomplete="email" required>
+                <div class="erreur-champ" th:errors="*{email}"></div>
+
+                <label for="nomAffiche">Nom affiché</label>
+                <input type="text" id="nomAffiche" th:field="*{nomAffiche}" maxlength="50" required>
+                <p class="aide">Visible des autres membres. Votre email ne l'est jamais.</p>
+                <div class="erreur-champ" th:errors="*{nomAffiche}"></div>
+
+                <label for="motDePasse">Mot de passe</label>
+                <input type="password" id="motDePasse" name="motDePasse" autocomplete="new-password" minlength="12" maxlength="72" required>
+                <p class="aide">Entre 12 et 72 caractères. Une phrase facile à retenir fait un bon mot de passe.</p>
+                <div class="erreur-champ" th:errors="*{motDePasse}"></div>
+
+                <fieldset>
+                    <legend>Genre (facultatif)</legend>
+                    <div class="choix">
+                        <label th:each="g : ${genres}"><input type="radio" name="genre" th:value="${g}" th:checked="${g == inscription.genre}"><span th:text="${g.libelle}">Femme</span></label>
+                        <label><input type="radio" name="genre" value="" th:checked="${inscription.genre == null}">Non précisé</label>
+                    </div>
+                    <p class="aide">Sert uniquement à choisir l'avatar que vous voyez dans votre bandeau. Il n'est jamais montré aux autres membres.</p>
+                </fieldset>
+
+                <div class="actions"><button class="bouton plein grand" type="submit">Créer mon compte</button></div>
+            </form>
+            <p class="authentification__bas">Déjà inscrit ? <a th:href="@{/connexion}">Se connecter</a></p>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/page :: tete(${annonce.titre})}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <div class="alerte info" th:if="${annonce.visibilite.name() == 'MASQUEE'}">
+        <span>Cette annonce est masquée par la modération<span th:if="${annonce.motifMasquage}" th:text="| : ${annonce.motifMasquage}|"></span>.
+        <th:block th:if="${droits.auteur}">Elle n'est plus visible des autres membres et ne peut plus être modifiée.</th:block></span>
+    </div>
+
+    <div class="detail">
+        <article>
+            <figure class="detail__visuel">
+                <img th:src="@{/img/categories/{f}.svg(f=${annonce.categorie.illustration})}" alt="" width="640" height="480">
+                <figcaption th:text="|Illustration de la catégorie « ${annonce.categorie.libelle} »|">Illustration de la catégorie</figcaption>
+            </figure>
+
+            <h1 class="detail__titre" th:text="${annonce.titre}">Vélo de ville</h1>
+            <div class="detail__etiquettes">
+                <span th:replace="~{fragments/page :: disponibilite(${annonce.disponibilite}, ${annonce.disponibilite.libelle})}"></span>
+                <a class="etiquette categorie" th:href="@{/annonces(categorie=${annonce.categorie})}" th:text="${annonce.categorie.libelle}">Sport</a>
+                <span class="etiquette neutre" th:text="${annonce.etatLibelle}">Bon état</span>
+            </div>
+
+            <p th:if="${annonce.beneficiaireNom}" class="alerte info">
+                <span>Réservée pour <strong th:text="${annonce.beneficiaireNom}">Bruno</strong>.</span>
+            </p>
+
+            <section class="detail__section">
+                <h2>Description</h2>
+                <p class="description" th:text="${annonce.description}">Description</p>
+                <p th:unless="${#lists.isEmpty(annonce.motsCles)}"><span class="mot-cle" th:each="m : ${annonce.motsCles}" th:text="'#' + ${m}">#velo</span></p>
+            </section>
+
+            <p class="alerte info" th:if="${annonce.lotId != null}">
+                <span>Cet objet fait partie d'un <a th:href="@{/lots/{id}(id=${annonce.lotId})}">lot</a> : il se donne avec les autres objets du lot.</span>
+            </p>
+
+            <section class="carte detail__section" th:if="${droits.contacter}">
+                <h2>Contacter le donneur</h2>
+                <form th:action="@{/annonces/{id}/conversations(id=${annonce.id})}" method="post">
+                    <label for="message">Votre message</label>
+                    <textarea id="message" name="message" maxlength="2000" required
+                              placeholder="Bonjour, l'objet est-il toujours disponible ?"></textarea>
+                    <p class="aide">Votre adresse email n'est jamais communiquée : vous échangez par la messagerie du site.</p>
+                    <div class="actions"><button class="bouton" type="submit"><svg th:replace="~{fragments/page :: icone('message')}"></svg>Envoyer</button></div>
+                </form>
+            </section>
+        </article>
+
+        <aside class="colonne-actions">
+            <div class="carte">
+                <ul class="fiche">
+                    <li><svg th:replace="~{fragments/page :: icone('lieu')}"></svg>
+                        <span><strong th:text="${annonce.ville != null ? annonce.ville : annonce.departementNom}">Clermont-Ferrand</strong>
+                            <span th:text="|${annonce.departementCode} – ${annonce.departementNom}|">63 – Puy-de-Dôme</span></span></li>
+                    <li><svg th:replace="~{fragments/page :: icone('poignee')}"></svg>
+                        <span><strong th:text="${annonce.modeRemise.libelle}">En main propre</strong>Mode de remise</span></li>
+                    <li><svg th:replace="~{fragments/page :: icone('calendrier')}"></svg>
+                        <span><strong th:text="${@affichage.date(annonce.datePublication)}">1 nov. 2026</strong>Date de publication</span></li>
+                </ul>
+
+                <div class="pile-actions">
+                    <a class="bouton" th:if="${droits.modifier}" th:href="@{/annonces/{id}/modifier(id=${annonce.id})}">Modifier</a>
+                    <form th:if="${droits.donner}" th:action="@{/annonces/{id}(id=${annonce.id})}" method="post"
+                          data-confirmer="Confirmer que l'objet a été donné ?">
+                        <input type="hidden" name="_method" value="patch">
+                        <input type="hidden" name="version" th:value="${version}">
+                        <button class="bouton secondaire" type="submit">Marquer comme donné</button>
+                    </form>
+                    <form th:if="${droits.annulerReservation}" th:action="@{/annonces/{id}/reservation(id=${annonce.id})}"
+                          method="post" data-confirmer="Annuler la réservation ?">
+                        <input type="hidden" name="_method" value="delete">
+                        <button class="bouton secondaire" type="submit">Annuler la réservation</button>
+                    </form>
+                    <!-- Le script interroge GET /moi/favoris/{id} et transforme ce bouton en « Retirer » si besoin. -->
+                    <form th:if="${droits.favori}" th:action="@{/moi/favoris/{id}(id=${annonce.id})}" method="post"
+                          th:attr="data-favori=@{/moi/favoris/{id}(id=${annonce.id})}">
+                        <input type="hidden" name="_method" value="put">
+                        <input type="hidden" name="retour" th:value="|/annonces/${annonce.id}|">
+                        <button class="bouton secondaire" type="submit">☆ Ajouter aux favoris</button>
+                    </form>
+                    <a class="bouton accent" sec:authorize="isAnonymous()" th:if="${annonce.disponibilite.estEnCours()}"
+                       th:href="@{/connexion(retour=|/annonces/${annonce.id}|)}">Se connecter pour contacter le donneur</a>
+                    <a class="bouton secondaire" th:if="${droits.moderer}" th:href="@{/admin/annonces}">Modérer</a>
+                    <form th:if="${droits.retirer}" th:action="@{/annonces/{id}(id=${annonce.id})}" method="post"
+                          data-confirmer="Retirer définitivement cette annonce ?">
+                        <input type="hidden" name="_method" value="delete">
+                        <input type="hidden" name="version" th:value="${version}">
+                        <button class="bouton danger" type="submit">Retirer l'annonce</button>
+                    </form>
+                </div>
+
+                <div class="donneur espace">
+                    <span class="initiale" aria-hidden="true" th:text="${#strings.substring(annonce.auteurNom, 0, 1)}">A</span>
+                    <span><span class="meta">Proposé par</span><br>
+                        <a th:href="@{/utilisateurs/{id}(id=${annonce.auteurId})}" th:text="${annonce.auteurNom}">Alice</a></span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

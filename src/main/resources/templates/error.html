@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Erreur')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div class="etat-vide">
+        <img th:src="@{/img/vide.svg}" alt="" width="150" height="112">
+        <span class="surtitre" th:text="|Erreur ${status}|">Erreur</span>
+        <h1 th:switch="${status}">
+            <span th:case="403">Accès refusé. Si votre session a expiré, reconnectez-vous puis recommencez.</span>
+            <span th:case="404">Cette page n'existe pas.</span>
+            <span th:case="405">Cette action n'est pas possible ici.</span>
+            <span th:case="*">Une erreur est survenue. Réessayez plus tard.</span>
+        </h1>
+        <div class="actions">
+            <a class="bouton" th:href="@{/annonces}">Voir les annonces</a>
+            <a class="bouton secondaire" th:href="@{/connexion}">Connexion</a>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

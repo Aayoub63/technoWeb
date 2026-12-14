@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Mes annonces')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Mes annonces</h1>
+            <p>Toutes vos annonces, y compris celles qui sont données ou retirées.</p>
+        </div>
+        <div class="actions">
+            <a class="bouton accent" th:href="@{/annonces/nouvelle}"><svg th:replace="~{fragments/page :: icone('plus')}"></svg>Donner un objet</a>
+            <a class="bouton secondaire" th:href="@{/lots/nouveau}">Créer un lot</a>
+        </div>
+    </div>
+    <th:block th:if="${page.empty}"><div th:replace="~{fragments/page :: vide('Vous n’avez encore publié aucune annonce', 'Un objet qui ne vous sert plus ? Publiez-le en une minute.')}"></div></th:block>
+    <div class="tableau" th:unless="${page.empty}">
+        <table>
+            <thead><tr><th>Annonce</th><th>Statut</th><th>Publiée le</th><th>Lot</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${page.content}">
+                <td><div class="cellule-titre">
+                    <img th:src="@{/img/categories/{f}.svg(f=${a.categorie.illustration})}" alt="" width="56" height="42">
+                    <span><a th:href="@{/annonces/{id}(id=${a.id})}" th:text="${a.titre}">Vélo</a><br>
+                        <span class="meta" th:text="${a.categorie.libelle}">Sport</span></span>
+                </div></td>
+                <td><span th:replace="~{fragments/page :: disponibilite(${a.disponibilite}, ${a.disponibilite.libelle})}"></span>
+                    <span class="etiquette masquee" th:if="${a.visibilite.name() == 'MASQUEE'}">Masquée</span></td>
+                <td th:text="${@affichage.date(a.datePublication)}">1 nov.</td>
+                <td><a th:if="${a.lotId != null}" th:href="@{/lots/{id}(id=${a.lotId})}">Voir le lot</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

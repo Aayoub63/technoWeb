@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/page :: tete('Annonces')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1 th:text="${filtres.categorie != null} ? ${filtres.categorie.libelle} : 'Objets à donner'">Objets à donner</h1>
+            <p>Tous les objets sont gratuits : contactez le donneur pour convenir de la remise.</p>
+        </div>
+        <a class="bouton accent" sec:authorize="hasRole('MEMBRE')" th:href="@{/annonces/nouvelle}">
+            <svg th:replace="~{fragments/page :: icone('plus')}"></svg>Donner un objet</a>
+    </div>
+
+    <nav class="puces" aria-label="Catégories">
+        <a class="puce" th:href="@{/annonces}" th:attr="aria-current=${filtres.categorie == null ? 'page' : null}">Toutes</a>
+        <a class="puce" th:each="c : ${categories}" th:href="@{/annonces(categorie=${c})}"
+           th:attr="aria-current=${c == filtres.categorie ? 'page' : null}">
+            <img th:src="@{/img/categories/{f}.svg(f=${c.illustration})}" alt="" width="28" height="28"><span th:text="${c.libelle}">Mobilier</span>
+        </a>
+    </nav>
+
+    <div class="mise-en-page">
+        <aside class="carte filtres">
+            <form th:action="@{/annonces}" method="get" role="search">
+                <h2>Affiner la recherche</h2>
+                <label for="q">Mots</label>
+                <input type="search" id="q" name="q" th:value="${filtres.q}" placeholder="vélo, table, livres…">
+
+                <label for="categorie">Catégorie</label>
+                <select id="categorie" name="categorie">
+                    <option value="">Toutes</option>
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c.libelle}" th:selected="${c == filtres.categorie}">Mobilier</option>
+                </select>
+
+                <label for="departement">Département</label>
+                <select id="departement" name="departement">
+                    <option value="">Tous</option>
+                    <option th:each="d : ${departements}" th:value="${d.code}" th:text="${d.libelle}"
+                            th:selected="${d.code == filtres.departement}">63 – Puy-de-Dôme</option>
+                </select>
+
+                <label for="etat">État</label>
+                <select id="etat" name="etat">
+                    <option value="">Tous</option>
+                    <option th:each="e : ${etats}" th:value="${e}" th:text="${e.libelle}" th:selected="${e == filtres.etat}">Bon état</option>
+                </select>
+
+                <label for="modeRemise">Remise</label>
+                <select id="modeRemise" name="modeRemise">
+                    <option value="">Indifférent</option>
+                    <option th:each="m : ${modesRemise}" th:value="${m}" th:text="${m.libelle}" th:selected="${m == filtres.modeRemise}">Main propre</option>
+                </select>
+
+                <label for="motCle">Mot-clé</label>
+                <input type="text" id="motCle" name="motCle" th:value="${filtres.motCle != null and !filtres.motCle.isEmpty() ? filtres.motCle[0] : ''}">
+
+                <label class="case espace"><input type="checkbox" name="disponibles" value="true" th:checked="${filtres.disponibles}"> Disponibles uniquement</label>
+                <input type="hidden" name="auteur" th:if="${filtres.auteur != null}" th:value="${filtres.auteur}">
+                <div class="actions">
+                    <button class="bouton plein" type="submit">Filtrer</button>
+                    <a class="bouton discret plein" th:href="@{/annonces}" th:unless="${filtres.estVide()}">Effacer les filtres</a>
+                </div>
+            </form>
+
+            <form class="espace" sec:authorize="hasRole('MEMBRE')" th:if="${!filtres.estVide()}" th:action="@{/moi/recherches}" method="post">
+                <h2>Sauvegarder cette recherche</h2>
+                <p class="aide">Soyez averti des nouvelles annonces qui correspondent.</p>
+                <input type="hidden" name="q" th:value="${filtres.q}">
+                <input type="hidden" name="departement" th:value="${filtres.departement}">
+                <input type="hidden" name="categorie" th:value="${filtres.categorie}">
+                <input type="hidden" name="etat" th:value="${filtres.etat}">
+                <input type="hidden" name="modeRemise" th:value="${filtres.modeRemise}">
+                <input type="hidden" name="motCle" th:each="m : ${filtres.motCle}" th:value="${m}">
+                <label for="nom">Nom</label>
+                <input type="text" id="nom" name="nom" maxlength="80" placeholder="Ma recherche">
+                <label class="case"><input type="checkbox" name="alertes" value="true" checked> M'avertir des nouvelles annonces</label>
+                <div class="actions"><button class="bouton secondaire plein" type="submit">Sauvegarder</button></div>
+            </form>
+        </aside>
+
+        <section aria-labelledby="titre-resultats">
+            <div class="resultats-entete">
+                <h2 id="titre-resultats" class="sr-only">Résultats</h2>
+                <span th:text="|${page.totalElements} ${page.totalElements > 1 ? 'annonces' : 'annonce'}|">12 annonces</span>
+            </div>
+            <th:block th:if="${page.empty}"><div th:replace="~{fragments/page :: vide('Aucune annonce ne correspond à ces critères', 'Essayez d’élargir la recherche, ou sauvegardez-la pour être averti des prochaines annonces.')}"></div></th:block>
+            <div class="grille-annonces" th:unless="${page.empty}">
+                <th:block th:each="a : ${page.content}"><article th:replace="~{fragments/page :: carteAnnonce(${a})}"></article></th:block>
+            </div>
+            <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

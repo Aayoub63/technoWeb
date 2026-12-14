@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Mon compte')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="carte profil-entete">
+        <img class="avatar grand" th:src="@{/img/avatars/{a}.svg(a=${compte.avatar()})}" alt="" width="88" height="88">
+        <div>
+            <h1 th:text="${compte.nomAffiche}">Alice</h1>
+            <p class="meta"><span th:text="${compte.email}">alice@exemple.test</span> · <span th:text="${compte.role.libelle}">Membre</span></p>
+        </div>
+    </div>
+
+    <h2>Mon espace</h2>
+    <div class="tableau-de-bord" th:if="${compte.role.name() == 'MEMBRE'}">
+        <a class="tuile" th:href="@{/moi/annonces}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('publier')}"></svg></span><span><strong>Mes annonces</strong>Publier, modifier, donner</span></a>
+        <a class="tuile" th:href="@{/moi/conversations}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('message')}"></svg></span><span><strong>Messages</strong>Vos conversations</span></a>
+        <a class="tuile" th:href="@{/moi/reservations}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('calendrier')}"></svg></span><span><strong>Réservations</strong>Reçues et accordées</span></a>
+        <a class="tuile" th:href="@{/moi/favoris}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('coeur')}"></svg></span><span><strong>Favoris</strong>Les annonces suivies</span></a>
+        <a class="tuile" th:href="@{/moi/lots}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('carton')}"></svg></span><span><strong>Mes lots</strong>Objets donnés ensemble</span></a>
+        <a class="tuile" th:href="@{/moi/recherches}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('signet')}"></svg></span><span><strong>Recherches</strong>Alertes enregistrées</span></a>
+        <a class="tuile" th:href="@{/moi/notifications}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('cloche')}"></svg></span><span><strong>Notifications</strong>Nouvelles annonces</span></a>
+        <a class="tuile" th:href="@{/utilisateurs/{id}(id=${compte.id})}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('profil')}"></svg></span><span><strong>Profil public</strong>Ce que voient les autres</span></a>
+    </div>
+    <div class="tableau-de-bord" th:if="${compte.role.name() == 'ADMIN'}">
+        <a class="tuile" th:href="@{/admin/annonces}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('bouclier')}"></svg></span><span><strong>Modération</strong>Annonces</span></a>
+        <a class="tuile" th:href="@{/admin/utilisateurs}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('profil')}"></svg></span><span><strong>Comptes</strong>Suspendre, réactiver</span></a>
+        <a class="tuile" th:href="@{/admin/journal}"><span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('signet')}"></svg></span><span><strong>Journal</strong>Actions de modération</span></a>
+    </div>
+
+    <section class="carte espace formulaire">
+        <h2>Avatar</h2>
+        <form th:action="@{/moi}" method="post">
+            <input type="hidden" name="_method" value="patch">
+            <fieldset>
+                <legend>Genre (facultatif)</legend>
+                <div class="choix">
+                    <label th:each="g : ${genres}"><input type="radio" name="genre" th:value="${g}" th:checked="${g == compte.genre}"><span th:text="${g.libelle}">Femme</span></label>
+                    <label><input type="radio" name="genre" value="" th:checked="${compte.genre == null}">Non précisé</label>
+                </div>
+                <p class="aide">Sert uniquement à choisir l'avatar affiché dans votre bandeau. Il n'est jamais montré aux autres membres.</p>
+            </fieldset>
+            <div class="actions"><button class="bouton secondaire" type="submit">Enregistrer</button></div>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

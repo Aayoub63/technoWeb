@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Erreur')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div class="etat-vide">
+        <img th:src="@{/img/vide.svg}" alt="" width="150" height="112">
+        <span class="surtitre" th:text="|Erreur ${statut}|">Erreur 404</span>
+        <h1 th:text="${message}">Ressource introuvable.</h1>
+        <div class="actions">
+            <a class="bouton" th:href="@{/annonces}">Voir les annonces</a>
+            <a class="bouton secondaire" th:href="@{/}">Retour à l'accueil</a>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

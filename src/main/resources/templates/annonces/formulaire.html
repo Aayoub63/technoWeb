@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${annonceId == null ? 'Donner un objet' : 'Modifier l''annonce'})}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div class="formulaire">
+        <div class="entete-page">
+            <div>
+                <h1 th:text="${annonceId == null ? 'Donner un objet' : 'Modifier l''annonce'}">Donner un objet</h1>
+                <p>Une description précise aide les personnes intéressées à se décider vite.</p>
+            </div>
+        </div>
+        <div class="alerte erreur" role="alert" th:if="${erreurGlobale}" th:text="${erreurGlobale}"></div>
+
+        <form class="carte" th:object="${formulaire}" method="post"
+              th:action="${annonceId == null} ? @{/annonces} : @{/annonces/{id}(id=${annonceId})}">
+            <input type="hidden" name="_method" value="put" th:if="${annonceId != null}">
+            <input type="hidden" th:field="*{version}">
+
+            <label for="titre">Titre</label>
+            <input type="text" id="titre" th:field="*{titre}" maxlength="100" required placeholder="Par exemple : Table basse en chêne">
+            <div class="erreur-champ" th:errors="*{titre}"></div>
+
+            <label for="description">Description</label>
+            <textarea id="description" th:field="*{description}" maxlength="4000" required
+                      placeholder="Dimensions, défauts éventuels, disponibilité pour la remise…"></textarea>
+            <div class="erreur-champ" th:errors="*{description}"></div>
+
+            <div class="champs-2">
+                <div>
+                    <label for="categorie">Catégorie</label>
+                    <select id="categorie" th:field="*{categorie}" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="c : ${categories}" th:value="${c}" th:text="${c.libelle}">Mobilier</option>
+                    </select>
+                    <div class="erreur-champ" th:errors="*{categorie}"></div>
+                </div>
+                <div>
+                    <label for="etat">État de l'objet</label>
+                    <select id="etat" th:field="*{etat}" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="e : ${etats}" th:value="${e}" th:text="${e.libelle}">Bon état</option>
+                    </select>
+                    <div class="erreur-champ" th:errors="*{etat}"></div>
+                </div>
+                <div>
+                    <label for="departementCode">Département</label>
+                    <select id="departementCode" th:field="*{departementCode}" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="d : ${departements}" th:value="${d.code}" th:text="${d.libelle}">63 – Puy-de-Dôme</option>
+                    </select>
+                    <div class="erreur-champ" th:errors="*{departementCode}"></div>
+                </div>
+                <div>
+                    <label for="ville">Ville (facultatif)</label>
+                    <input type="text" id="ville" th:field="*{ville}" maxlength="80">
+                </div>
+            </div>
+
+            <label for="modeRemise">Mode de remise</label>
+            <select id="modeRemise" th:field="*{modeRemise}" required>
+                <option value="">Choisir…</option>
+                <option th:each="m : ${modesRemise}" th:value="${m}" th:text="${m.libelle}">Main propre</option>
+            </select>
+            <p class="aide">« Envoi possible » n'exclut pas la remise en main propre.</p>
+            <div class="erreur-champ" th:errors="*{modeRemise}"></div>
+
+            <label for="motsCles">Mots-clés</label>
+            <input type="text" id="motsCles" th:field="*{motsCles}" placeholder="vélo, sport, enfant">
+            <p class="aide">Séparés par des virgules, 10 au plus. Les accents et majuscules sont ignorés.</p>
+            <div class="erreur-champ" th:errors="*{motsCles}"></div>
+
+            <div class="actions">
+                <button class="bouton" type="submit" th:text="${annonceId == null ? 'Publier l''annonce' : 'Enregistrer'}">Publier l'annonce</button>
+                <a class="bouton discret" th:href="${annonceId == null} ? @{/annonces} : @{/annonces/{id}(id=${annonceId})}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

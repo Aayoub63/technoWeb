@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${profil.nomAffiche})}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <!-- Profil public : nom et ancienneté seulement. Ni email, ni genre. -->
+    <div class="carte profil-entete">
+        <span class="initiale" aria-hidden="true" th:text="${#strings.substring(profil.nomAffiche, 0, 1)}">A</span>
+        <div>
+            <h1 th:text="${profil.nomAffiche}">Alice</h1>
+            <p class="meta" th:text="|Membre depuis le ${@affichage.date(profil.membreDepuis)}|">Membre depuis</p>
+        </div>
+        <a class="bouton secondaire" th:href="@{/annonces(auteur=${profil.id})}">Voir ses annonces</a>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>
