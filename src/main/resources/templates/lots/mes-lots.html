@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Mes lots')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Mes lots</h1>
+            <p>Regroupez plusieurs de vos objets pour les donner ensemble.</p>
+        </div>
+        <a class="bouton accent" th:href="@{/lots/nouveau}"><svg th:replace="~{fragments/page :: icone('plus')}"></svg>Créer un lot</a>
+    </div>
+    <th:block th:if="${page.empty}"><div th:replace="~{fragments/page :: vide('Vous n’avez créé aucun lot', 'Un lot regroupe au moins deux de vos annonces disponibles.')}"></div></th:block>
+    <div class="tableau" th:unless="${page.empty}">
+        <table>
+            <thead><tr><th>Lot</th><th>Statut</th><th>Objets</th><th>Créé le</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${page.content}">
+                <td><div class="cellule-titre"><img th:src="@{/img/categories/lot.svg}" alt="" width="56" height="42">
+                    <a th:href="@{/lots/{id}(id=${l.id})}" th:text="${l.titre}">Équipement vélo</a></div></td>
+                <td><span th:replace="~{fragments/page :: disponibilite(${l.statut}, ${l.statutLibelle})}"></span></td>
+                <td th:text="${#lists.isEmpty(l.annonces) ? #lists.size(l.compositionDissoute) : #lists.size(l.annonces)}">2</td>
+                <td th:text="${@affichage.date(l.dateCreation)}">1 nov.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

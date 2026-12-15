@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Créer un lot')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div class="formulaire">
+        <div class="entete-page">
+            <div>
+                <h1>Créer un lot</h1>
+                <p>Choisissez au moins deux de vos annonces disponibles : elles se donneront ensemble.</p>
+            </div>
+        </div>
+        <div class="alerte erreur" role="alert" th:if="${erreurGlobale}" th:text="${erreurGlobale}"></div>
+        <th:block th:if="${#lists.size(groupables) < 2}"><div th:replace="~{fragments/page :: vide('Pas assez d’annonces disponibles', 'Il vous faut au moins deux annonces disponibles, hors lot, pour créer un lot.')}"></div></th:block>
+        <form class="carte" th:action="@{/lots}" th:object="${formulaire}" method="post" th:if="${#lists.size(groupables) >= 2}">
+            <label for="titre">Titre du lot</label>
+            <input type="text" id="titre" th:field="*{titre}" maxlength="100" required placeholder="Par exemple : Équipement de vélo complet">
+            <div class="erreur-champ" th:errors="*{titre}"></div>
+
+            <fieldset>
+                <legend>Objets à regrouper (au moins deux)</legend>
+                <ul class="liste-objets">
+                    <li class="objet" th:each="a : ${groupables}">
+                        <input type="checkbox" name="annonces" th:id="|annonce-${a.id}|" th:value="${a.id}"
+                               th:checked="${formulaire.annonces != null and formulaire.annonces.contains(a.id)}">
+                        <img th:src="@{/img/categories/{f}.svg(f=${a.categorie.illustration})}" alt="" width="72" height="54">
+                        <label class="objet__texte" th:for="|annonce-${a.id}|"><span th:text="${a.titre}">Casque</span><br>
+                            <span class="meta" th:text="${a.categorie.libelle}">Sport</span></label>
+                    </li>
+                </ul>
+            </fieldset>
+            <div class="actions">
+                <button class="bouton" type="submit">Créer le lot</button>
+                <a class="bouton discret" th:href="@{/moi/lots}">Annuler</a>
+            </div>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

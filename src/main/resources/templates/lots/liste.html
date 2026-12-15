@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/page :: tete('Lots')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Lots d'objets</h1>
+            <p>Plusieurs objets d'un même donneur, à récupérer ensemble.</p>
+        </div>
+        <a class="bouton secondaire" sec:authorize="hasRole('MEMBRE')" th:href="@{/lots/nouveau}">Créer un lot</a>
+    </div>
+    <th:block th:if="${page.empty}"><div th:replace="~{fragments/page :: vide('Aucun lot pour le moment', 'Les donneurs peuvent regrouper plusieurs objets pour les donner ensemble.')}"></div></th:block>
+    <div class="grille-annonces">
+        <article class="carte-annonce" th:each="l : ${page.content}">
+            <div class="carte-annonce__image">
+                <img th:src="@{/img/categories/lot.svg}" alt="" loading="lazy" width="320" height="240">
+                <span th:replace="~{fragments/page :: disponibilite(${l.statut}, ${l.statutLibelle})}"></span>
+            </div>
+            <div class="carte-annonce__corps">
+                <p class="carte-annonce__categorie" th:text="|Lot de ${#lists.size(l.annonces)} objets|">Lot de 2 objets</p>
+                <h3><a th:href="@{/lots/{id}(id=${l.id})}" th:text="${l.titre}">Équipement vélo</a></h3>
+                <p class="carte-annonce__description" th:text="${#strings.listJoin(l.annonces.![titre], ', ')}">Casque, antivol</p>
+            </div>
+            <div class="carte-annonce__pied">
+                <span class="lieu" th:text="|Proposé par ${l.donneurNom}|">Proposé par Alice</span>
+                <span class="lien-fleche" aria-hidden="true">Voir<svg th:replace="~{fragments/page :: icone('fleche')}"></svg></span>
+            </div>
+        </article>
+    </div>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

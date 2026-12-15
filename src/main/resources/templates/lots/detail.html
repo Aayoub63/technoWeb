@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/page :: tete(${lot.titre})}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="detail">
+        <article>
+            <figure class="detail__visuel">
+                <img th:src="@{/img/categories/lot.svg}" alt="" width="640" height="480">
+                <figcaption>Illustration d'un lot d'objets</figcaption>
+            </figure>
+            <h1 class="detail__titre" th:text="${lot.titre}">Équipement vélo</h1>
+            <div class="detail__etiquettes">
+                <span th:replace="~{fragments/page :: disponibilite(${lot.statut}, ${lot.statutLibelle})}"></span>
+                <span class="etiquette neutre" th:text="|${#lists.size(lot.annonces)} objets|" th:unless="${#lists.isEmpty(lot.annonces)}">2 objets</span>
+            </div>
+            <p th:if="${lot.beneficiaireNom}" class="alerte info"><span>Réservé pour <strong th:text="${lot.beneficiaireNom}">Bruno</strong>.</span></p>
+
+            <section class="detail__section" th:unless="${#lists.isEmpty(lot.annonces)}">
+                <h2>Objets du lot</h2>
+                <ul class="liste-objets">
+                    <li class="objet" th:each="a : ${lot.annonces}">
+                        <img th:src="@{/img/categories/{f}.svg(f=${a.categorie.illustration})}" alt="" width="72" height="54">
+                        <div class="objet__texte">
+                            <a th:href="@{/annonces/{id}(id=${a.id})}" th:text="${a.titre}">Casque</a>
+                            <div class="meta" th:text="${a.etatLibelle}">Bon état</div>
+                        </div>
+                        <span th:replace="~{fragments/page :: disponibilite(${a.disponibilite}, ${a.disponibilite.libelle})}"></span>
+                        <th:block th:if="${droits.composer}">
+                            <span class="meta" th:if="${#lists.size(lot.annonces) <= 2}">Minimum atteint</span>
+                            <form class="en-ligne" th:if="${#lists.size(lot.annonces) > 2}"
+                                  th:action="@{/lots/{id}/annonces/{a}(id=${lot.id},a=${a.id})}" method="post">
+                                <input type="hidden" name="_method" value="delete">
+                                <button class="bouton petit secondaire" type="submit">Retirer du lot</button>
+                            </form>
+                        </th:block>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="detail__section" th:if="${!#lists.isEmpty(lot.compositionDissoute)}">
+                <h2>Composition au moment de la dissolution</h2>
+                <ul class="liste-objets">
+                    <li class="objet" th:each="a : ${lot.compositionDissoute}">
+                        <div class="objet__texte"><a th:href="@{/annonces/{id}(id=${a.annonceId})}" th:text="${a.titre}">Casque</a></div>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="carte detail__section" th:if="${droits.composer and ajoutables != null and !#lists.isEmpty(ajoutables)}">
+                <h2>Ajouter un de mes objets</h2>
+                <ul class="liste-objets">
+                    <li class="objet" th:each="a : ${ajoutables}">
+                        <img th:src="@{/img/categories/{f}.svg(f=${a.categorie.illustration})}" alt="" width="72" height="54">
+                        <div class="objet__texte"><span th:text="${a.titre}">Gourde</span></div>
+                        <form class="en-ligne" th:action="@{/lots/{id}/annonces/{a}(id=${lot.id},a=${a.id})}" method="post">
+                            <input type="hidden" name="_method" value="put">
+                            <button class="bouton petit" type="submit">Ajouter au lot</button>
+                        </form>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="carte detail__section" th:if="${droits.contacter}">
+                <h2>Contacter le donneur</h2>
+                <form th:action="@{/lots/{id}/conversations(id=${lot.id})}" method="post">
+                    <label for="message">Votre message</label>
+                    <textarea id="message" name="message" maxlength="2000" required></textarea>
+                    <div class="actions"><button class="bouton" type="submit"><svg th:replace="~{fragments/page :: icone('message')}"></svg>Envoyer</button></div>
+                </form>
+            </section>
+        </article>
+
+        <aside class="colonne-actions">
+            <div class="carte">
+                <ul class="fiche">
+                    <li><svg th:replace="~{fragments/page :: icone('carton')}"></svg>
+                        <span><strong th:text="${lot.statutLibelle}">Disponible</strong>Statut du lot</span></li>
+                    <li><svg th:replace="~{fragments/page :: icone('calendrier')}"></svg>
+                        <span><strong th:text="${@affichage.date(lot.dateCreation)}">1 nov.</strong>Date de création</span></li>
+                </ul>
+                <div class="pile-actions">
+                    <form th:if="${droits.donner}" th:action="@{/lots/{id}(id=${lot.id})}" method="post"
+                          data-confirmer="Confirmer que tout le lot a été donné ?">
+                        <input type="hidden" name="_method" value="patch">
+                        <input type="hidden" name="version" th:value="${version}">
+                        <button class="bouton" type="submit">Marquer le lot comme donné</button>
+                    </form>
+                    <form th:if="${droits.annulerReservation}" th:action="@{/lots/{id}/reservation(id=${lot.id})}" method="post"
+                          data-confirmer="Annuler la réservation ?">
+                        <input type="hidden" name="_method" value="delete">
+                        <button class="bouton secondaire" type="submit">Annuler la réservation</button>
+                    </form>
+                    <a class="bouton accent" sec:authorize="isAnonymous()" th:if="${lot.statut.estEnCours()}"
+                       th:href="@{/connexion(retour=|/lots/${lot.id}|)}">Se connecter pour contacter le donneur</a>
+                    <form th:if="${droits.composer}" th:action="@{/lots/{id}(id=${lot.id})}" method="post"
+                          data-confirmer="Dissoudre le lot ? Ses objets redeviendront des annonces individuelles.">
+                        <input type="hidden" name="_method" value="delete">
+                        <input type="hidden" name="version" th:value="${version}">
+                        <button class="bouton danger" type="submit">Dissoudre le lot</button>
+                    </form>
+                    <p class="aide" th:if="${droits.composer and #lists.size(lot.annonces) <= 2}">
+                        Un lot garde au moins deux objets : pour les libérer, dissolvez-le.
+                    </p>
+                </div>
+                <div class="donneur espace">
+                    <span class="initiale" aria-hidden="true" th:text="${#strings.substring(lot.donneurNom, 0, 1)}">A</span>
+                    <span><span class="meta">Proposé par</span><br>
+                        <a th:href="@{/utilisateurs/{id}(id=${lot.donneurId})}" th:text="${lot.donneurNom}">Alice</a></span>
+                </div>
+            </div>
+
+            <section class="carte" th:if="${droits.renommer}">
+                <h2>Renommer le lot</h2>
+                <form th:action="@{/lots/{id}(id=${lot.id})}" method="post">
+                    <input type="hidden" name="_method" value="put">
+                    <input type="hidden" name="version" th:value="${version}">
+                    <label for="titre">Titre</label>
+                    <input type="text" id="titre" name="titre" th:value="${lot.titre}" maxlength="100" required>
+                    <div class="actions"><button class="bouton secondaire" type="submit">Renommer</button></div>
+                </form>
+            </section>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>
