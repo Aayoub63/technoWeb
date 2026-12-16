@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Mes recherches')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Recherches sauvegardées</h1>
+            <p>Filtrez la <a th:href="@{/annonces}">liste des annonces</a>, puis « Sauvegarder cette recherche ».
+                Les alertes ne concernent que les annonces publiées après la sauvegarde.</p>
+        </div>
+    </div>
+    <th:block th:if="${#lists.isEmpty(recherches)}"><div th:replace="~{fragments/page :: vide('Aucune recherche sauvegardée', 'Sauvegardez une recherche pour être averti dès qu’un objet correspondant est publié.')}"></div></th:block>
+    <div class="tableau" th:unless="${#lists.isEmpty(recherches)}">
+        <table>
+            <thead><tr><th>Nom</th><th>Critères</th><th>Alertes</th><th><span class="sr-only">Action</span></th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${recherches}">
+                <td><a th:href="${r.urlResultats}" th:text="${r.nom}">Vélos</a></td>
+                <td class="meta">
+                    <span th:if="${r.texte}" th:text="|« ${r.texte} » |"></span>
+                    <span class="etiquette categorie" th:if="${r.categorie}" th:text="${r.categorie.libelle}"></span>
+                    <span th:if="${r.departement}" th:text="|dép. ${r.departement} |"></span>
+                    <span th:if="${r.etat}" th:text="|${r.etat.libelle} |"></span>
+                    <span th:if="${r.modeRemise}" th:text="|${r.modeRemise.libelle} |"></span>
+                    <span class="mot-cle" th:each="m : ${r.motsCles}" th:text="'#' + ${m}"></span>
+                </td>
+                <td>
+                    <form class="en-ligne" th:action="@{/moi/recherches/{id}(id=${r.id})}" method="post">
+                        <input type="hidden" name="_method" value="patch">
+                        <input type="hidden" name="alertes" th:value="${!r.notificationsActives}">
+                        <span class="etiquette" th:classappend="${r.notificationsActives} ? '' : 'neutre'"
+                              th:text="${r.notificationsActives ? 'Activées' : 'Désactivées'}">Activées</span>
+                        <button class="bouton petit discret" type="submit" th:text="${r.notificationsActives ? 'Désactiver' : 'Activer'}">Désactiver</button>
+                    </form>
+                </td>
+                <td>
+                    <form class="en-ligne" th:action="@{/moi/recherches/{id}(id=${r.id})}" method="post" data-confirmer="Supprimer cette recherche ?">
+                        <input type="hidden" name="_method" value="delete">
+                        <button class="bouton petit danger" type="submit">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

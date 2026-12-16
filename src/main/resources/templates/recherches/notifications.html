@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Notifications')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Notifications</h1>
+            <p>Les nouvelles annonces qui correspondent à vos recherches sauvegardées.</p>
+        </div>
+        <form th:action="@{/moi/notifications}" method="post" th:unless="${page.empty}">
+            <input type="hidden" name="_method" value="patch">
+            <button class="bouton secondaire" type="submit">Tout marquer comme lu</button>
+        </form>
+    </div>
+    <th:block th:if="${page.empty}"><div th:replace="~{fragments/page :: vide('Aucune notification', 'Activez les alertes d’une recherche sauvegardée pour être averti des nouvelles annonces.')}"></div></th:block>
+    <div class="tableau" th:unless="${page.empty}">
+        <table>
+            <thead><tr><th>Annonce</th><th>Recherche</th><th>Reçue le</th><th><span class="sr-only">Action</span></th></tr></thead>
+            <tbody>
+            <tr th:each="n : ${page.content}" th:classappend="${n.lue} ? '' : 'non-lue'">
+                <td><a th:href="@{/annonces/{id}(id=${n.annonceId})}" th:text="${n.annonceTitre}">Vélo</a>
+                    <span class="etiquette donnee" th:unless="${n.annonceDisponible}">Plus disponible</span></td>
+                <td th:text="${n.recherche}">Vélos</td>
+                <td th:text="${@affichage.dateHeure(n.dateCreation)}">1 nov.</td>
+                <td>
+                    <form class="en-ligne" th:unless="${n.lue}" th:action="@{/moi/notifications/{id}(id=${n.id})}" method="post">
+                        <input type="hidden" name="_method" value="patch">
+                        <button class="bouton petit secondaire" type="submit">Marquer comme lue</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

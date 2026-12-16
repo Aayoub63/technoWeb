@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Mes favoris')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Mes favoris</h1>
+            <p>Les annonces que vous suivez.</p>
+        </div>
+    </div>
+    <th:block th:if="${page.empty}"><div th:replace="~{fragments/page :: vide('Aucun favori pour le moment', 'Ajoutez une annonce à vos favoris depuis sa page pour la retrouver ici.')}"></div></th:block>
+    <div class="grille-annonces">
+        <div th:each="a : ${page.content}">
+            <article th:replace="~{fragments/page :: carteAnnonce(${a})}"></article>
+            <form class="actions" th:action="@{/moi/favoris/{id}(id=${a.id})}" method="post">
+                <input type="hidden" name="_method" value="delete">
+                <button class="bouton petit discret" type="submit"><svg th:replace="~{fragments/page :: icone('coeur')}"></svg>Retirer des favoris</button>
+                <span class="etiquette masquee" th:if="${a.visibilite.name() == 'MASQUEE'}">Indisponible</span>
+            </form>
+        </div>
+    </div>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>
