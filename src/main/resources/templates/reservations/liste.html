@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Mes réservations')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Mes réservations</h1>
+            <p>Les objets qui vous sont réservés, et ceux que vous avez réservés pour quelqu'un.</p>
+        </div>
+    </div>
+
+    <h2>Réservés pour moi</h2>
+    <th:block th:if="${#lists.isEmpty(reservations.recues)}"><div th:replace="~{fragments/page :: vide('Aucun objet ne vous est réservé', 'Quand un donneur réserve un objet pour vous après vos échanges, il apparaît ici.')}"></div></th:block>
+    <ul class="liste-objets" th:unless="${#lists.isEmpty(reservations.recues)}">
+        <li class="objet" th:each="r : ${reservations.recues}">
+            <img th:src="@{/img/categories/{f}.svg(f=${r.illustration})}" alt="" width="72" height="54">
+            <div class="objet__texte">
+                <a th:href="@{/{s}s/{id}(s=${r.sujet},id=${r.id})}" th:text="${r.titre}">Vélo</a>
+                <div class="meta" th:text="|${r.sujet == 'lot' ? 'Lot proposé' : 'Proposé'} par ${r.personne} · réservé le ${@affichage.date(r.date)}|">Proposé par Alice</div>
+            </div>
+            <span class="etiquette reservee">Réservé</span>
+        </li>
+    </ul>
+
+    <h2>Mes objets réservés</h2>
+    <th:block th:if="${#lists.isEmpty(reservations.accordees)}"><div th:replace="~{fragments/page :: vide('Aucun de vos objets n’est réservé', 'Réservez un objet pour une personne depuis votre conversation avec elle.')}"></div></th:block>
+    <ul class="liste-objets" th:unless="${#lists.isEmpty(reservations.accordees)}">
+        <li class="objet" th:each="r : ${reservations.accordees}">
+            <img th:src="@{/img/categories/{f}.svg(f=${r.illustration})}" alt="" width="72" height="54">
+            <div class="objet__texte">
+                <a th:href="@{/{s}s/{id}(s=${r.sujet},id=${r.id})}" th:text="${r.titre}">Étagère</a>
+                <div class="meta" th:text="|Réservé pour ${r.personne} le ${@affichage.date(r.date)}|">Réservé pour Bruno</div>
+            </div>
+            <span class="etiquette reservee">Réservé</span>
+        </li>
+    </ul>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

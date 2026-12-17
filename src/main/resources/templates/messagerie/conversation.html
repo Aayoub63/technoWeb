@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${conversation.sujetTitre})}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur formulaire" tabindex="-1" th:attr="data-marquer-lu=@{/conversations/{id}(id=${conversation.id})}">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <p><a class="lien-fleche" th:href="@{/moi/conversations}">← Tous les messages</a></p>
+    <div class="sujet">
+        <img th:src="@{/img/categories/{f}.svg(f=${conversation.sujetIllustration})}" alt="" width="96" height="72">
+        <div>
+            <h1><a th:href="${conversation.sujetType == 'LOT'} ? @{/lots/{id}(id=${conversation.sujetId})} : @{/annonces/{id}(id=${conversation.sujetId})}"
+                   th:text="${conversation.sujetTitre}">Vélo</a></h1>
+            <p class="meta">
+                Conversation avec <strong th:text="${conversation.interlocuteurNom}">Bruno</strong>
+                <span th:if="${conversation.interlocuteurSuspendu}">(compte suspendu)</span>
+                · <span class="etiquette neutre" th:text="${conversation.sujetStatut}">Disponible</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="alerte info" th:unless="${#lists.isEmpty(conversation.compositionDissoute)}">
+        <span>Ce lot a été dissous. Il contenait :
+        <span th:each="a, etat : ${conversation.compositionDissoute}">
+            <a th:href="@{/annonces/{id}(id=${a.annonceId})}" th:text="${a.titre}">Casque</a><span th:unless="${etat.last}">, </span>
+        </span></span>
+    </div>
+
+    <div class="carte actions" th:if="${reservation.reserver or (reservation.annuler and reservation.reserveePourLeDemandeur)}">
+        <form class="en-ligne" th:if="${reservation.reserver}" th:action="${reservation.url}" method="post"
+              data-confirmer="Réserver l'objet pour votre interlocuteur ?">
+            <input type="hidden" name="_method" value="put">
+            <input type="hidden" name="beneficiaire" th:value="${reservation.interlocuteurId}">
+            <input type="hidden" name="conversation" th:value="${conversation.id}">
+            <button class="bouton" type="submit"><svg th:replace="~{fragments/page :: icone('calendrier')}"></svg>Réserver pour cette personne</button>
+        </form>
+        <form class="en-ligne" th:if="${reservation.annuler and reservation.reserveePourLeDemandeur}" th:action="${reservation.url}"
+              method="post" data-confirmer="Annuler la réservation ?">
+            <input type="hidden" name="_method" value="delete">
+            <button class="bouton secondaire" type="submit">Annuler la réservation</button>
+        </form>
+    </div>
+
+    <div class="fil">
+        <div class="bulle" th:each="m : ${messages}" th:classappend="${m.deMoi} ? 'moi' : ''">
+            <div class="meta" th:text="|${m.auteurNom} · ${@affichage.dateHeure(m.dateEnvoi)}|">Alice · 1 nov.</div>
+            <div class="description" th:text="${m.contenu}">Bonjour</div>
+        </div>
+    </div>
+
+    <form class="carte" th:if="${conversation.ouverte and !conversation.interlocuteurSuspendu}"
+          th:action="@{/conversations/{id}/messages(id=${conversation.id})}" method="post">
+        <label for="message">Répondre</label>
+        <textarea id="message" name="message" maxlength="2000" required placeholder="Votre message…"></textarea>
+        <div class="actions"><button class="bouton" type="submit"><svg th:replace="~{fragments/page :: icone('message')}"></svg>Envoyer</button></div>
+    </form>
+    <p class="alerte info" th:unless="${conversation.ouverte}">Cette conversation est close.</p>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

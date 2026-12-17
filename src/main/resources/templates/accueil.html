@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/page :: tete('Donnez, récupérez, partagez')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur accueil" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+
+    <!-- Visiteur et administration : présentation de la plateforme. -->
+    <section class="hero" sec:authorize="!hasRole('MEMBRE')">
+        <div class="hero__grille">
+            <div>
+                <span class="surtitre">Dons entre particuliers, près de chez vous</span>
+                <h1>Donnez une <em>seconde vie</em> à vos objets</h1>
+                <p class="hero__texte">Meubles, livres, vêtements, jouets… Plutôt que de jeter, offrez-les à quelqu'un
+                    de votre région. Sur Don &amp; Vous, tout est gratuit et se règle simplement, de particulier à particulier.</p>
+                <form class="recherche-rapide" th:action="@{/annonces}" method="get" role="search">
+                    <label><svg th:replace="~{fragments/page :: icone('recherche')}"></svg>
+                        <span class="sr-only">Rechercher un objet</span>
+                        <input type="search" name="q" placeholder="Que cherchez-vous ? Vélo, table, livres…"></label>
+                    <button class="bouton" type="submit">Rechercher</button>
+                </form>
+                <div class="hero__actions">
+                    <a class="bouton secondaire grand" th:href="@{/annonces}">Découvrir les dons</a>
+                    <a class="bouton accent grand" sec:authorize="isAnonymous()" th:href="@{/inscription}">Créer un compte gratuit</a>
+                    <a class="bouton accent grand" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/annonces}">Aller à la modération</a>
+                </div>
+                <div class="hero__chiffres">
+                    <span><strong th:text="${totalDisponibles}">16</strong>objets disponibles</span>
+                    <span><strong th:text="${#lists.size(categories.keySet())}">9</strong>catégories</span>
+                    <span><strong>100 %</strong>gratuit</span>
+                </div>
+            </div>
+            <div class="hero__illustration">
+                <img th:src="@{/img/accueil.svg}" alt="Un carton de dons rempli de livres, de vêtements, d'une plante et d'un ours en peluche."
+                     width="560" height="440">
+            </div>
+        </div>
+    </section>
+
+    <!-- Membre : accueil personnalisé et accès rapide à son activité. -->
+    <section class="hero" sec:authorize="hasRole('MEMBRE')">
+        <span class="surtitre">Votre espace</span>
+        <h1 th:text="|Bonjour ${compteCourant != null ? compteCourant.nomAffiche : ''}|">Bonjour Alice</h1>
+        <p class="hero__texte">Que souhaitez-vous donner ou trouver aujourd'hui ?</p>
+        <form class="recherche-rapide" th:action="@{/annonces}" method="get" role="search">
+            <label><svg th:replace="~{fragments/page :: icone('recherche')}"></svg>
+                <span class="sr-only">Rechercher un objet</span>
+                <input type="search" name="q" placeholder="Rechercher un objet…"></label>
+            <button class="bouton" type="submit">Rechercher</button>
+        </form>
+        <div class="tableau-de-bord" th:if="${activite != null}">
+            <a class="tuile" th:href="@{/moi/annonces}">
+                <span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('publier')}"></svg></span>
+                <span><strong th:text="${activite.annoncesEnCours}">2</strong>annonces en cours</span>
+            </a>
+            <a class="tuile" th:href="@{/moi/conversations}">
+                <span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('message')}"></svg></span>
+                <span><strong th:text="${activite.messagesNonLus}">1</strong>messages non lus</span>
+            </a>
+            <a class="tuile" th:href="@{/moi/notifications}">
+                <span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('cloche')}"></svg></span>
+                <span><strong th:text="${activite.notificationsNonLues}">3</strong>nouvelles annonces pour vous</span>
+            </a>
+            <a class="tuile" th:href="@{/moi/favoris}">
+                <span class="tuile__icone"><svg th:replace="~{fragments/page :: icone('coeur')}"></svg></span>
+                <span><strong th:text="${activite.favoris}">4</strong>favoris</span>
+            </a>
+        </div>
+        <div class="hero__actions">
+            <a class="bouton accent" th:href="@{/annonces/nouvelle}"><svg th:replace="~{fragments/page :: icone('plus')}"></svg>Donner un objet</a>
+            <a class="bouton secondaire" th:href="@{/lots/nouveau}">Créer un lot</a>
+            <a class="bouton discret" th:href="@{/moi/reservations}">Mes réservations</a>
+        </div>
+    </section>
+
+    <section class="section" id="categories" aria-labelledby="titre-categories">
+        <div class="section__entete">
+            <div>
+                <h2 id="titre-categories">Parcourir par catégorie</h2>
+                <p>Des objets du quotidien, prêts à servir de nouveau.</p>
+            </div>
+            <a class="lien-fleche" th:href="@{/annonces}">Toutes les annonces<svg th:replace="~{fragments/page :: icone('fleche')}"></svg></a>
+        </div>
+        <div class="grille-categories">
+            <a class="carte-categorie" th:each="entree : ${categories}" th:href="@{/annonces(categorie=${entree.key})}">
+                <img th:src="@{/img/categories/{f}.svg(f=${entree.key.illustration})}" alt="" loading="lazy" width="320" height="240">
+                <span><th:block th:text="${entree.key.libelle}">Mobilier</th:block>
+                    <small th:text="${entree.value} + (${entree.value} > 1 ? ' objets' : ' objet')">3 objets</small></span>
+            </a>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="titre-recentes">
+        <div class="section__entete">
+            <div>
+                <h2 id="titre-recentes">Derniers dons publiés</h2>
+                <p>Les objets disponibles les plus récents.</p>
+            </div>
+            <a class="lien-fleche" th:href="@{/annonces(disponibles=true)}">Voir tous les objets disponibles<svg th:replace="~{fragments/page :: icone('fleche')}"></svg></a>
+        </div>
+        <div class="grille-annonces" th:unless="${#lists.isEmpty(recentes)}">
+            <th:block th:each="a : ${recentes}"><article th:replace="~{fragments/page :: carteAnnonce(${a})}"></article></th:block>
+        </div>
+        <th:block th:if="${#lists.isEmpty(recentes)}"><div th:replace="~{fragments/page :: vide('Aucun objet disponible pour le moment', 'Les prochains dons apparaîtront ici dès leur publication.')}"></div></th:block>
+    </section>
+
+    <section class="section" id="comment-ca-marche" aria-labelledby="titre-etapes" sec:authorize="!hasRole('MEMBRE')">
+        <div class="section__entete">
+            <div>
+                <h2 id="titre-etapes">Comment ça marche ?</h2>
+                <p>Trois étapes, sans argent ni intermédiaire.</p>
+            </div>
+        </div>
+        <div class="etapes">
+            <div class="etape">
+                <span class="etape__icone"><svg th:replace="~{fragments/page :: icone('publier')}"></svg></span>
+                <h3>Publiez votre objet</h3>
+                <p>Un titre, une description, son état et votre département : votre annonce est en ligne en une minute.</p>
+            </div>
+            <div class="etape">
+                <span class="etape__icone"><svg th:replace="~{fragments/page :: icone('message')}"></svg></span>
+                <h3>Échangez par message</h3>
+                <p>Les personnes intéressées vous écrivent par la messagerie interne : votre email reste privé.</p>
+            </div>
+            <div class="etape">
+                <span class="etape__icone"><svg th:replace="~{fragments/page :: icone('cadeau')}"></svg></span>
+                <h3>Donnez en toute simplicité</h3>
+                <p>Réservez l'objet pour la personne de votre choix, convenez d'un rendez-vous, et marquez-le comme donné.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="bandeau-appel" sec:authorize="isAnonymous()">
+        <div>
+            <h2>Un objet dort au fond d'un placard ?</h2>
+            <p>Créez votre compte gratuitement et faites un heureux près de chez vous.</p>
+        </div>
+        <div class="actions">
+            <a class="bouton grand" th:href="@{/inscription}">Créer un compte</a>
+            <a class="bouton secondaire grand" th:href="@{/connexion}">Se connecter</a>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

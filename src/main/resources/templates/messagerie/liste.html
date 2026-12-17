@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Messages')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Messages</h1>
+            <p>Vos échanges avec les donneurs et les personnes intéressées par vos objets.</p>
+        </div>
+    </div>
+    <th:block th:if="${page.empty}"><div th:replace="~{fragments/page :: vide('Aucune conversation', 'Contactez un donneur depuis une annonce ou un lot : vos échanges apparaîtront ici.')}"></div></th:block>
+    <ul class="liste-conversations" th:unless="${page.empty}">
+        <li class="conversation-ligne" th:each="c : ${page.content}" th:classappend="${c.nonLus > 0} ? 'non-lue' : ''">
+            <img th:src="@{/img/categories/{f}.svg(f=${c.sujetIllustration})}" alt="" width="64" height="48">
+            <div class="conversation-ligne__texte">
+                <a th:href="@{/conversations/{id}(id=${c.id})}" th:text="${c.sujetTitre}">Vélo</a>
+                <div class="meta">
+                    <span th:text="|Avec ${c.interlocuteurNom}|">Avec Alice</span>
+                    <span th:if="${c.sujetType == 'LOT'}"> · lot</span>
+                    · <span th:text="${@affichage.dateHeure(c.dateDernierMessage)}">1 nov.</span>
+                </div>
+            </div>
+            <span class="pastille" th:if="${c.nonLus > 0}" th:text="${c.nonLus}"
+                  th:attr="aria-label=|${c.nonLus} non lu${c.nonLus > 1 ? 's' : ''}|">2</span>
+        </li>
+    </ul>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>
