@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Modération des annonces')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Modération des annonces</h1>
+            <p>Masquer une annonce la retire des résultats sans la modifier ; le motif est montré à son auteur.</p>
+        </div>
+    </div>
+    <nav class="puces" aria-label="Filtrer par visibilité">
+        <a class="puce" th:href="@{/admin/annonces}" th:attr="aria-current=${visibilite == null ? 'page' : null}">Toutes</a>
+        <a class="puce" th:href="@{/admin/annonces(visibilite='MASQUEE')}" th:attr="aria-current=${visibilite?.name() == 'MASQUEE' ? 'page' : null}">Masquées</a>
+        <a class="puce" th:href="@{/admin/annonces(visibilite='VISIBLE')}" th:attr="aria-current=${visibilite?.name() == 'VISIBLE' ? 'page' : null}">Visibles</a>
+    </nav>
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Annonce</th><th>Auteur</th><th>Statut</th><th>Décision (motif obligatoire)</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${page.content}">
+                <td><div class="cellule-titre">
+                    <img th:src="@{/img/categories/{f}.svg(f=${a.categorie.illustration})}" alt="" width="56" height="42">
+                    <span><a th:href="@{/annonces/{id}(id=${a.id})}" th:text="${a.titre}">Vélo</a>
+                        <span class="meta" th:if="${a.motifMasquage}" th:text="|Motif : ${a.motifMasquage}|"></span></span>
+                </div></td>
+                <td><a th:href="@{/admin/utilisateurs/{id}(id=${a.auteurId})}" th:text="${a.auteurNom}">Alice</a></td>
+                <td><span th:replace="~{fragments/page :: disponibilite(${a.disponibilite}, ${a.disponibilite.libelle})}"></span>
+                    <span class="etiquette masquee" th:if="${a.visibilite.name() == 'MASQUEE'}">Masquée</span></td>
+                <td>
+                    <form class="actions" th:action="@{/admin/annonces/{id}(id=${a.id})}" method="post"
+                          th:attr="data-confirmer=${a.visibilite.name() == 'VISIBLE' ? 'Masquer cette annonce ?' : 'Rétablir cette annonce ?'}">
+                        <input type="hidden" name="_method" value="patch">
+                        <input type="hidden" name="visibilite" th:value="${a.visibilite.name() == 'VISIBLE' ? 'MASQUEE' : 'VISIBLE'}">
+                        <label class="sr-only" th:for="|motif-${a.id}|">Motif</label>
+                        <input type="text" th:id="|motif-${a.id}|" name="motif" maxlength="500" required placeholder="Motif">
+                        <button class="bouton petit" type="submit"
+                                th:classappend="${a.visibilite.name() == 'VISIBLE'} ? 'danger' : 'secondaire'"
+                                th:text="${a.visibilite.name() == 'VISIBLE' ? 'Masquer' : 'Rétablir'}">Masquer</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

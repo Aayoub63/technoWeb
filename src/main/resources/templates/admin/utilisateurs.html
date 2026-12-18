@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Comptes')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <div class="entete-page">
+        <div>
+            <h1>Comptes</h1>
+            <p>Suspendre un compte ferme ses sessions et retire ses annonces des résultats.</p>
+        </div>
+    </div>
+    <nav class="puces" aria-label="Filtrer par statut">
+        <a class="puce" th:href="@{/admin/utilisateurs}" th:attr="aria-current=${statut == null ? 'page' : null}">Tous</a>
+        <a class="puce" th:href="@{/admin/utilisateurs(statut='SUSPENDU')}" th:attr="aria-current=${statut?.name() == 'SUSPENDU' ? 'page' : null}">Suspendus</a>
+        <a class="puce" th:href="@{/admin/utilisateurs(statut='ACTIF')}" th:attr="aria-current=${statut?.name() == 'ACTIF' ? 'page' : null}">Actifs</a>
+    </nav>
+    <div class="tableau">
+        <table>
+            <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th><th>Inscription</th></tr></thead>
+            <tbody>
+            <tr th:each="u : ${page.content}">
+                <td><a th:href="@{/admin/utilisateurs/{id}(id=${u.id})}" th:text="${u.nomAffiche}">Alice</a></td>
+                <td th:text="${u.email}">alice@exemple.test</td>
+                <td th:text="${u.role.libelle}">Membre</td>
+                <td><span class="etiquette" th:classappend="${u.statut.name() == 'SUSPENDU'} ? 'reservee' : ''" th:text="${u.statut.libelle}">Actif</span></td>
+                <td th:text="${@affichage.date(u.dateInscription)}">1 nov.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete(${utilisateur.nomAffiche})}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div th:replace="~{fragments/page :: messages}"></div>
+    <p><a class="lien-fleche" th:href="@{/admin/utilisateurs}">← Tous les comptes</a></p>
+    <div class="carte profil-entete">
+        <span class="initiale" aria-hidden="true" th:text="${#strings.substring(utilisateur.nomAffiche, 0, 1)}">A</span>
+        <div>
+            <h1 th:text="${utilisateur.nomAffiche}">Alice</h1>
+            <p class="meta">
+                <span th:text="${utilisateur.email}">alice@exemple.test</span> ·
+                <span th:text="${utilisateur.role.libelle}">Membre</span> ·
+                statut <strong th:text="${utilisateur.statut.libelle}">Actif</strong> ·
+                inscrit le <span th:text="${@affichage.date(utilisateur.dateInscription)}">1 nov.</span> ·
+                <a th:href="@{/annonces(auteur=${utilisateur.id})}" th:text="|${nombreAnnonces} ${nombreAnnonces > 1 ? 'annonces' : 'annonce'}|">3 annonces</a>
+            </p>
+        </div>
+    </div>
+
+    <form class="carte espace formulaire" th:if="${utilisateur.role.name() == 'MEMBRE'}" th:action="@{/admin/utilisateurs/{id}(id=${utilisateur.id})}"
+          method="post" th:attr="data-confirmer=${utilisateur.statut.name() == 'ACTIF' ? 'Suspendre ce compte ? Ses sessions seront fermées.' : 'Réactiver ce compte ?'}">
+        <h2 th:text="${utilisateur.statut.name() == 'ACTIF' ? 'Suspendre le compte' : 'Réactiver le compte'}">Suspendre le compte</h2>
+        <input type="hidden" name="_method" value="patch">
+        <input type="hidden" name="statut" th:value="${utilisateur.statut.name() == 'ACTIF' ? 'SUSPENDU' : 'ACTIF'}">
+        <label for="motif">Motif (obligatoire, conservé dans le journal)</label>
+        <input type="text" id="motif" name="motif" maxlength="500" required>
+        <div class="actions">
+            <button class="bouton" type="submit" th:classappend="${utilisateur.statut.name() == 'ACTIF'} ? 'danger' : ''"
+                    th:text="${utilisateur.statut.name() == 'ACTIF' ? 'Suspendre le compte' : 'Réactiver le compte'}">Suspendre</button>
+        </div>
+    </form>
+
+    <h2>Historique de modération</h2>
+    <p class="vide" th:if="${#lists.isEmpty(historique)}">Aucune action.</p>
+    <ul class="liste-objets" th:unless="${#lists.isEmpty(historique)}">
+        <li class="objet" th:each="h : ${historique}">
+            <div class="objet__texte"><strong th:text="${h.type.libelle}">Suspension</strong>
+                <div class="meta" th:text="|${@affichage.dateHeure(h.date)} — par ${h.admin} : ${h.motif}|"></div></div>
+        </li>
+    </ul>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

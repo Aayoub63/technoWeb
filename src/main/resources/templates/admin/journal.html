@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/page :: tete('Journal de modération')}"></head>
+<body>
+<header th:replace="~{fragments/page :: bandeau}"></header>
+<main id="contenu" class="conteneur" tabindex="-1">
+    <div class="entete-page">
+        <div>
+            <h1>Journal de modération</h1>
+            <p>Chaque action est conservée avec son motif. Le journal ne se modifie pas.</p>
+        </div>
+    </div>
+    <p class="vide" th:if="${page.empty}">Aucune action de modération.</p>
+    <div class="tableau" th:unless="${page.empty}">
+        <table>
+            <thead><tr><th>Date</th><th>Administrateur</th><th>Action</th><th>Cible</th><th>Motif</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${page.content}">
+                <td th:text="${@affichage.dateHeure(a.date)}">1 nov.</td>
+                <td th:text="${a.admin}">Administration</td>
+                <td><span class="etiquette neutre" th:text="${a.type.libelle}">Masquage</span></td>
+                <td><a th:href="${a.cible.name() == 'ANNONCE'} ? @{/annonces/{id}(id=${a.cibleId})} : @{/admin/utilisateurs/{id}(id=${a.cibleId})}"
+                       th:text="|${a.cible.libelle} n° ${a.cibleId}|">Annonce n° 3</a></td>
+                <td th:text="${a.motif}">Contenu inapproprié</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/page :: pagination(${page})}"></nav>
+</main>
+<footer th:replace="~{fragments/page :: pied}"></footer>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# PostgreSQL local pour essayer le profil prod : docker compose up -d
+# Identifiants de développement uniquement, à ne pas réutiliser en production.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: donetvous
+      POSTGRES_USER: donetvous
+      POSTGRES_PASSWORD: donetvous-local
+    ports:
+      - "5432:5432"
+    volumes:
+      - donnees:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U donetvous -d donetvous"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  donnees:
