@@ -27,7 +27,8 @@ public class SecuriteConfig {
     private static final String ADMIN = Role.ADMIN.name();
 
     @Bean
-    SecurityFilterChain filtres(HttpSecurity http, LimiteurConnexions limiteur, JsonMapper json) throws Exception {
+    SecurityFilterChain filtres(HttpSecurity http, LimiteurConnexions limiteur, LimiteurInscriptions limiteurInscriptions,
+                                JsonMapper json) throws Exception {
         HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
         ReponsesSecurite reponses = new ReponsesSecurite(requestCache, limiteur, json);
         // Seules les pages HTML mémorisent la requête d'origine : un client API reçoit un 401
@@ -43,8 +44,8 @@ public class SecuriteConfig {
                 .requestMatchers(HttpMethod.GET, "/annonces/nouvelle", "/annonces/*/modifier",
                         "/annonces/*/reservation", "/lots/nouveau", "/lots/*/reservation").hasRole(MEMBRE)
                 .requestMatchers(HttpMethod.GET, "/", "/annonces", "/annonces/*", "/lots", "/lots/*",
-                        "/utilisateurs/*", "/csrf", "/connexion", "/inscription").permitAll()
-                .requestMatchers(HttpMethod.POST, "/inscription").anonymous()
+                        "/utilisateurs/*", "/csrf", ReponsesSecurite.PAGE_CONNEXION, ReponsesSecurite.PAGE_INSCRIPTION).permitAll()
+                .requestMatchers(HttpMethod.POST, ReponsesSecurite.PAGE_INSCRIPTION).anonymous()
                 .requestMatchers("/annonces/**", "/lots/**").hasRole(MEMBRE)
                 .anyRequest().authenticated())
             .formLogin(formulaire -> formulaire
@@ -61,6 +62,7 @@ public class SecuriteConfig {
                 .deleteCookies("SESSION")
                 .logoutSuccessHandler(reponses.succesDeconnexion()))
             .addFilterBefore(new FiltreLimiteConnexions(limiteur, reponses), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new FiltreLimiteInscriptions(limiteurInscriptions, reponses), UsernamePasswordAuthenticationFilter.class)
             .requestCache(cache -> cache.requestCache(requestCache))
             .exceptionHandling(erreurs -> erreurs
                 .authenticationEntryPoint(reponses.pointEntree())

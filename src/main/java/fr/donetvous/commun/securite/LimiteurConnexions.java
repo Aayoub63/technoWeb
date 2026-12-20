@@ -2,13 +2,11 @@ package fr.donetvous.commun.securite;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -27,64 +25,32 @@ import org.springframework.stereotype.Component;
 @Component
 public class LimiteurConnexions {
 
-    static final Duration FENETRE = Duration.ofMinutes(15);
-
     private static final int LONGUEUR_MAXIMALE_EMAIL = 254;
-    private static final int ESSAIS_MAXIMUM = 5;
 
-    private final TentativeConnexionRepository tentatives;
-    private final Clock horloge;
+    private final CompteurTentatives compteur;
 
     public LimiteurConnexions(TentativeConnexionRepository tentatives, Clock horloge) {
-        this.tentatives = tentatives;
-        this.horloge = horloge;
+        this.compteur = new CompteurTentatives(tentatives, horloge);
     }
 
     /** Durée restante avant qu'une nouvelle tentative soit acceptée, si l'un des compteurs est au maximum. */
     public Optional<Duration> attente(String email, String ip) {
-        Map<String, Integer> seuils = seuils(email, ip);
-        Instant maintenant = horloge.instant();
-        return tentatives.findByCleIn(seuils.keySet()).stream()
-                .filter(t -> t.getEchecs() >= seuils.get(t.getCle()))
-                .map(t -> Duration.between(maintenant, t.getDebutFenetre().plus(FENETRE)))
-                .filter(reste -> reste.isPositive())
-                .max(Duration::compareTo);
+        return compteur.attente(seuils(email, ip));
     }
 
     public void echec(String email, String ip) {
-        Instant maintenant = horloge.instant();
-        for (String cle : seuils(email, ip).keySet()) {
-            ajouterEchec(cle, maintenant);
-        }
+        compteur.compter(seuils(email, ip).keySet());
     }
 
     /** Une connexion réussie efface les échecs de ce compte depuis cette adresse, pas ceux de l'adresse elle-même. */
     public void succes(String email, String ip) {
-        tentatives.oublier(List.of(cleCompteEtIp(email, ip)));
+        compteur.oublier(List.of(cleCompteEtIp(email, ip)));
     }
 
+    /** Purge toutes les fenêtres expirées, y compris celles des inscriptions (même table). */
     @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT1H")
     public void purgerLesFenetresExpirees() {
-        tentatives.purgerAvant(horloge.instant().minus(FENETRE));
-    }
-
-    /**
-     * Incrémente la ligne, ou la crée. Si une autre requête la crée au même moment, l'insertion échoue
-     * et on recommence : selon la base, la ligne concurrente peut ne pas être encore validée au premier essai.
-     */
-    private void ajouterEchec(String cle, Instant maintenant) {
-        Instant limite = maintenant.minus(FENETRE);
-        for (int essai = 0; essai < ESSAIS_MAXIMUM; essai++) {
-            if (tentatives.ajouterEchec(cle, maintenant, limite) > 0) {
-                return;
-            }
-            try {
-                tentatives.saveAndFlush(new TentativeConnexion(cle, maintenant));
-                return;
-            } catch (DataIntegrityViolationException creeeEntreTemps) {
-                // La ligne existe désormais : le tour suivant l'incrémente.
-            }
-        }
+        compteur.purgerLesFenetresExpirees();
     }
 
     private static Map<String, Integer> seuils(String email, String ip) {

@@ -34,6 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class ReponsesSecurite {
 
     public static final String PAGE_CONNEXION = "/connexion";
+    public static final String PAGE_INSCRIPTION = "/inscription";
     static final String PARAMETRE_EMAIL = "email";
 
     /** Pages vers lesquelles on peut revenir après la connexion : jamais une URL fournie telle quelle (redirection ouverte). */
@@ -116,12 +117,23 @@ public final class ReponsesSecurite {
 
     /** Trop d'échecs récents : la tentative n'est même pas vérifiée (429, avec Retry-After). */
     void connexionBloquee(HttpServletRequest requete, HttpServletResponse reponse, Duration attente) throws IOException {
+        bloquer(requete, reponse, attente, PAGE_CONNEXION + "?bloque" + parametreRetour(requete),
+                "Trop de tentatives de connexion. Réessayez dans quelques minutes.");
+    }
+
+    /** Trop d'inscriptions récentes depuis cette adresse : retour au formulaire (HTML) ou 429 avec Retry-After (API). */
+    void inscriptionBloquee(HttpServletRequest requete, HttpServletResponse reponse, Duration attente) throws IOException {
+        bloquer(requete, reponse, attente, PAGE_INSCRIPTION + "?bloque",
+                "Trop d'inscriptions depuis cette adresse. Réessayez dans quelques minutes.");
+    }
+
+    private void bloquer(HttpServletRequest requete, HttpServletResponse reponse, Duration attente,
+                         String pageHtml, String detail) throws IOException {
         if (navigateur.matches(requete)) {
-            rediriger(requete, reponse, PAGE_CONNEXION + "?bloque" + parametreRetour(requete));
+            rediriger(requete, reponse, pageHtml);
         } else {
             reponse.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, attente.toSeconds())));
-            ecrireProbleme(reponse, HttpStatus.TOO_MANY_REQUESTS,
-                    "Trop de tentatives de connexion. Réessayez dans quelques minutes.");
+            ecrireProbleme(reponse, HttpStatus.TOO_MANY_REQUESTS, detail);
         }
     }
 

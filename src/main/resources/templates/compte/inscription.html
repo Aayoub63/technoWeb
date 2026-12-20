@@ -6,12 +6,12 @@
 <main id="contenu" class="conteneur" tabindex="-1">
     <div class="carte authentification">
         <div class="authentification__visuel">
-            <img th:src="@{/img/categories/autre.svg}" alt="" width="320" height="240">
             <h2>Rejoignez la communauté</h2>
             <p>Donnez ce qui ne vous sert plus, trouvez ce dont vous avez besoin. Gratuitement, près de chez vous.</p>
         </div>
         <div class="authentification__formulaire">
             <h1>Créer un compte</h1>
+            <div class="alerte erreur" role="alert" th:if="${param.bloque}">Trop d'inscriptions depuis votre connexion. Réessayez dans quelques minutes.</div>
             <div class="alerte erreur" role="alert" th:if="${erreurGlobale}" th:text="${erreurGlobale}"></div>
             <form th:action="@{/inscription}" th:object="${inscription}" method="post">
                 <label for="email">Email</label>

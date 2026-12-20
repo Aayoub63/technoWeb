@@ -59,7 +59,7 @@ derrière un reverse proxy. Pour un essai, Chrome et Firefox acceptent quand mê
 ## Lancer les tests
 
 ```bash
-./tester.sh            # 142 tests sur H2, sans Docker
+./tester.sh            # 145 tests sur H2, sans Docker
 ./tester.sh postgres   # + 24 tests sur un vrai PostgreSQL 17 (Testcontainers)
 ```
 
@@ -88,7 +88,7 @@ Le code forme un monolithe modulaire : un paquet par fonctionnalité, découpé 
 
 | Module | Rôle |
 |---|---|
-| `commun` | sécurité (dont la limitation des tentatives de connexion), erreurs (problem+json), ETag et cache HTTP, configuration web |
+| `commun` | sécurité (dont la limitation des connexions et des inscriptions), erreurs (problem+json), ETag et cache HTTP, configuration web |
 | `compte` | inscription, connexion, profils, suspension (sessions fermées) |
 | `annonce` | annonces, catégories, recherche (Specification), événement `AnnoncePubliee` |
 | `lot` | lots, dissolution avec instantané, statut recopié sur les annonces |
@@ -103,8 +103,8 @@ Le code forme un monolithe modulaire : un paquet par fonctionnalité, découpé 
 dans les contrôleurs, un journal en ajout seul, entre autres.
 
 L'interface se limite à des gabarits Thymeleaf, une feuille de style et un petit script, sans framework.
-L'application sert elle-même les illustrations SVG et la police Plus Jakarta Sans, sous licence
-SIL OFL (`static/img`, `static/fonts`).
+Sa mise en page reprend celle des petites annonces de la presse locale. L'application sert elle-même les
+illustrations SVG et les polices Archivo et Source Sans 3, sous licence SIL OFL (`static/img`, `static/fonts`).
 
 Le rapport (architecture, modèle de données, démarche, ressources, URL et méthodes) est remis en
 PDF dans l'archive ZIP, à côté de ce dépôt. `docs/rapport.md` en est la version de travail.

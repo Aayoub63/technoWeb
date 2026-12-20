@@ -6,48 +6,47 @@
 <main id="contenu" class="conteneur accueil" tabindex="-1">
     <div th:replace="~{fragments/page :: messages}"></div>
 
-    <!-- Visiteur et administration : présentation de la plateforme. -->
-    <section class="hero" sec:authorize="!hasRole('MEMBRE')">
-        <div class="hero__grille">
-            <div>
-                <span class="surtitre">Dons entre particuliers, près de chez vous</span>
-                <h1>Donnez une <em>seconde vie</em> à vos objets</h1>
-                <p class="hero__texte">Meubles, livres, vêtements, jouets… Plutôt que de jeter, offrez-les à quelqu'un
-                    de votre région. Sur Don &amp; Vous, tout est gratuit et se règle simplement, de particulier à particulier.</p>
-                <form class="recherche-rapide" th:action="@{/annonces}" method="get" role="search">
-                    <label><svg th:replace="~{fragments/page :: icone('recherche')}"></svg>
-                        <span class="sr-only">Rechercher un objet</span>
-                        <input type="search" name="q" placeholder="Que cherchez-vous ? Vélo, table, livres…"></label>
-                    <button class="bouton" type="submit">Rechercher</button>
-                </form>
-                <div class="hero__actions">
-                    <a class="bouton secondaire grand" th:href="@{/annonces}">Découvrir les dons</a>
-                    <a class="bouton accent grand" sec:authorize="isAnonymous()" th:href="@{/inscription}">Créer un compte gratuit</a>
-                    <a class="bouton accent grand" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/annonces}">Aller à la modération</a>
+    <!-- Visiteur et administration : la « une » du journal, avec les chiffres et le mode d'emploi en colonne. -->
+    <section class="une" sec:authorize="!hasRole('MEMBRE')" aria-labelledby="titre-une">
+        <div class="une__principal">
+            <p class="surtitre">À la une</p>
+            <h1 id="titre-une">Donnez une seconde vie à vos objets : ce qui encombre chez vous manque à quelqu'un d'autre.</h1>
+            <p class="hero__texte">Meubles, livres, vêtements, jouets… Plutôt que de jeter, offrez-les à quelqu'un
+                de votre région. Sur Don &amp; Vous, tout est gratuit et se règle simplement, de particulier à particulier.</p>
+            <form class="recherche-rapide" th:action="@{/annonces}" method="get" role="search">
+                <label for="recherche-une">Chercher un objet</label>
+                <div class="recherche-rapide__champ">
+                    <input id="recherche-une" type="search" name="q" placeholder="Vélo, table, livres…">
+                    <button class="bouton" type="submit">Chercher</button>
                 </div>
-                <div class="hero__chiffres">
-                    <span><strong th:text="${totalDisponibles}">16</strong>objets disponibles</span>
-                    <span><strong th:text="${#lists.size(categories.keySet())}">9</strong>catégories</span>
-                    <span><strong>100 %</strong>gratuit</span>
-                </div>
-            </div>
-            <div class="hero__illustration">
-                <img th:src="@{/img/accueil.svg}" alt="Un carton de dons rempli de livres, de vêtements, d'une plante et d'un ours en peluche."
-                     width="560" height="440">
+            </form>
+            <div class="hero__actions">
+                <a class="bouton secondaire" th:href="@{/annonces}">Lire toutes les annonces</a>
+                <a class="bouton" sec:authorize="isAnonymous()" th:href="@{/inscription}">Créer un compte gratuit</a>
+                <a class="bouton" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/annonces}">Aller à la modération</a>
             </div>
         </div>
+        <aside class="une__cote" aria-labelledby="titre-chiffres">
+            <h2 class="rubrique" id="titre-chiffres">En ce moment</h2>
+            <ul class="chiffres">
+                <li><strong th:text="${totalDisponibles}">16</strong><span>objets attendent un nouveau foyer</span></li>
+                <li><strong th:text="${#lists.size(categories.keySet())}">9</strong><span>rubriques, du mobilier aux jouets</span></li>
+                <li><strong>0 €</strong><span>tout est donné, rien n'est vendu</span></li>
+            </ul>
+        </aside>
     </section>
 
     <!-- Membre : accueil personnalisé et accès rapide à son activité. -->
     <section class="hero" sec:authorize="hasRole('MEMBRE')">
-        <span class="surtitre">Votre espace</span>
+        <p class="surtitre">Votre espace</p>
         <h1 th:text="|Bonjour ${compteCourant != null ? compteCourant.nomAffiche : ''}|">Bonjour Alice</h1>
         <p class="hero__texte">Que souhaitez-vous donner ou trouver aujourd'hui ?</p>
         <form class="recherche-rapide" th:action="@{/annonces}" method="get" role="search">
-            <label><svg th:replace="~{fragments/page :: icone('recherche')}"></svg>
-                <span class="sr-only">Rechercher un objet</span>
-                <input type="search" name="q" placeholder="Rechercher un objet…"></label>
-            <button class="bouton" type="submit">Rechercher</button>
+            <label for="recherche-membre">Chercher un objet</label>
+            <div class="recherche-rapide__champ">
+                <input id="recherche-membre" type="search" name="q" placeholder="Vélo, table, livres…">
+                <button class="bouton" type="submit">Chercher</button>
+            </div>
         </form>
         <div class="tableau-de-bord" th:if="${activite != null}">
             <a class="tuile" th:href="@{/moi/annonces}">
@@ -84,7 +83,6 @@
         </div>
         <div class="grille-categories">
             <a class="carte-categorie" th:each="entree : ${categories}" th:href="@{/annonces(categorie=${entree.key})}">
-                <img th:src="@{/img/categories/{f}.svg(f=${entree.key.illustration})}" alt="" loading="lazy" width="320" height="240">
                 <span><th:block th:text="${entree.key.libelle}">Mobilier</th:block>
                     <small th:text="${entree.value} + (${entree.value} > 1 ? ' objets' : ' objet')">3 objets</small></span>
             </a>

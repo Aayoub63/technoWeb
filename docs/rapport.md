@@ -71,7 +71,7 @@ Les modules ne forment aucun cycle. Le module `annonce`, par exemple, ne connaî
 
 ### 2.4 Interface
 
-Les pages sont rendues côté serveur, sans framework JavaScript. Il y a une seule feuille de style et un petit script d'amélioration progressive (menu repliable, menu du compte, état du bouton de favori, défilement des conversations) ; les pages fonctionnent aussi sans lui. Les illustrations (accueil, catégories, avatars, états vides) sont des fichiers SVG locaux, et l'application sert elle-même la police Plus Jakarta Sans (licence SIL OFL, `static/fonts/OFL.txt`), ce qui respecte la CSP `default-src 'self'`. Le bandeau d'un membre affiche son nom et un avatar choisi d'après le genre qu'il a déclaré, neutre s'il n'en a pas déclaré. Ce genre n'apparaît nulle part ailleurs.
+Les pages sont rendues côté serveur, sans framework JavaScript. Il y a une seule feuille de style et un petit script d'amélioration progressive (menu repliable, menu du compte, état du bouton de favori, défilement des conversations) ; les pages fonctionnent aussi sans lui. La présentation reprend les codes des petites annonces de la presse locale : une manchette, des colonnes séparées par des filets, des annonces numérotées, et un tampon « Réservée » ou « Donnée ». C'est le mot du tampon qui donne l'information, la couleur ne fait qu'accompagner. Les contrastes atteignent au moins 5,5:1, le focus clavier reste visible, et la mise en page s'adapte à la largeur : les annonces passent de trois colonnes à deux sous 980 pixels, puis à une seule sous 640 pixels. Les illustrations (catégories, avatars, états vides) sont des fichiers SVG locaux, et l'application sert elle-même les polices Archivo et Source Sans 3 (licence SIL OFL, `static/fonts/OFL-*.txt`), ce qui respecte la CSP `default-src 'self'`. Le bandeau d'un membre affiche son nom et un avatar choisi d'après le genre qu'il a déclaré, neutre s'il n'en a pas déclaré. Ce genre n'apparaît nulle part ailleurs.
 
 ## 3. Modèle de données
 
@@ -108,7 +108,7 @@ Les règles qui portent sur plusieurs lignes sont garanties par le code Java, av
 2. La conception a été relue de façon critique avant d'écrire du code. Ces relectures ont corrigé plusieurs erreurs : une exemption CSRF dangereuse avec HTTP Basic, un ETag calculé à partir de `@Version` (faux pour une représentation), une dépendance circulaire entre annonces et lots, et un GET qui modifiait l'état.
 3. Nous avons vérifié au lieu de supposer. Les versions ont été contrôlées sur Maven Central. Le comportement de Spring a été lu dans son code source (filtre d'ETag, `checkNotModified`, CSRF différé et masqué, index des sessions JDBC). Les contraintes SQL ont été exécutées sur H2 et sur PostgreSQL avant d'écrire le schéma.
 4. Le développement a avancé module par module, chacun de bout en bout : domaine, service, API, pages, tests. Le module Annonce, terminé en premier (HTML, HAL, ETag, If-Match, tests), a servi de modèle aux autres.
-5. Les tests ont tourné en continu : 142 tests sur H2 et 24 sur PostgreSQL, tous verts.
+5. Les tests ont tourné en continu : 145 tests sur H2 et 24 sur PostgreSQL, tous verts.
 6. Le code a été relu, et seuls les défauts confirmés ont été corrigés, chacun avec un test.
 7. Chacun travaillait sur une branche par membre et par sujet (`prenom/sujet`), intégrée dans `main` l'une après l'autre. Avant d'intégrer sa partie, chacun vérifiait que celle de l'autre compilait et passait les tests.
 
@@ -170,6 +170,10 @@ Les mots de passe sont hachés avec BCrypt et font de 12 caractères à 72 octet
 
 Trois compteurs d'échecs sont tenus en base, sur une fenêtre fixe de 15 minutes, et sont donc communs à toutes les instances : 5 échecs pour un compte depuis une même adresse IP, 30 pour une adresse IP tous comptes confondus, 50 pour un compte toutes adresses confondues. Au-delà, la tentative est refusée sans que le mot de passe soit vérifié. L'API répond 429 avec `Retry-After`, le navigateur revient au formulaire avec un message. Le blocage cesse avec la fenêtre : un compte n'est jamais verrouillé définitivement. Grâce au compteur compte + IP, le titulaire peut se connecter depuis chez lui pendant qu'une autre adresse est bloquée, et une connexion réussie n'efface que ce compteur, pas celui de l'adresse. L'incrément est une seule instruction SQL, qui ne perd rien en cas d'échecs simultanés (vérifié sur H2 et PostgreSQL).
 
+### 5.9 Limitation des inscriptions
+
+Une adresse IP a droit à 10 inscriptions par quart d'heure, réussies ou non. Elles sont comptées dans la même table et par le même code que les connexions (`CompteurTentatives`). Au-delà, l'API répond 429 avec `Retry-After`, et le navigateur revient au formulaire avec un message.
+
 Après la connexion, le visiteur revient à l'annonce ou au lot qu'il consultait. Le paramètre `retour` n'accepte que `/annonces/{id}` et `/lots/{id}`, ce qui empêche toute redirection ouverte.
 
 ## 6. Ressources : URL, méthodes et représentations
@@ -182,7 +186,7 @@ Légende : H = text/html, J = application/hal+json (et application/json), F = fo
 |---|---|---|---|---|
 | / | GET | J (liens de l'API) ; H : page d'accueil (personnalisée pour un membre) | tous | 200 |
 | /csrf | GET | JSON {headerName, token} | tous | 200, no-store |
-| /inscription | GET, POST | H (formulaire), F ; J en POST | visiteur | 201 + Location, 303, 409 (email pris), 422 |
+| /inscription | GET, POST | H (formulaire), F ; J en POST | visiteur | 201 + Location, 303, 409 (email pris), 422, 429 (trop d'inscriptions) |
 | /connexion | GET, POST | H ; POST formulaire pour tous | tous | 204 (API), 303 (HTML), 401, 429 (trop d'échecs) |
 | /deconnexion | POST | aucune | connecté | 204 (API), 303 (HTML) |
 | /moi | GET | H, J (liens vers tout l'espace du membre) | connecté | 200, no-store |
@@ -264,13 +268,14 @@ L'administrateur peut masquer une annonce, de façon réversible et avec un moti
 | PostgreSQL | Testcontainers (PostgreSQL 17) | migrations, validation du schéma, contraintes, recherche paginée sans doublon, compteurs de connexion sous concurrence |
 | Architecture | ArchUnit | pas de cycle, pas de repository dans le web, journal en ajout seul |
 
-Commandes : `./tester.sh` (142 tests, sans Docker) et `./tester.sh postgres` (24 tests en plus).
+Commandes : `./tester.sh` (145 tests, sans Docker) et `./tester.sh postgres` (24 tests en plus).
 
 ## 8. Limites connues
 
 - Les notifications sont créées de façon synchrone. La publication d'une annonce dure donc plus longtemps quand beaucoup de recherches correspondent, et une panne à cette étape annule la publication. Nous l'acceptons à cette échelle ; l'évolution prévue est une boîte d'envoi (outbox), sans toucher à l'événement.
 - La recherche en texte libre ne gère pas les accents : « velo » ne trouve pas « Vélo » dans un titre. Les mots-clés, eux, sont normalisés.
+- L'inscription signale un email déjà utilisé (409), pour que le message reste clair. Quelqu'un pourrait s'en servir pour savoir quels emails ont un compte ; la limite de 10 inscriptions par adresse IP et par quart d'heure le freine. Une vraie correction demanderait une confirmation par email, que le projet n'a pas.
 - Une requête de modification sans jeton CSRF reçoit 403, même venant d'un visiteur anonyme, parce que Spring Security contrôle le CSRF avant l'authentification.
 - Une annonce masquée par la modération peut encore être servie par un cache partagé pendant 60 secondes au plus (la durée du `max-age`). Ce retard borné nous paraît acceptable pour une ressource publique.
-- Les annonces n'ont pas de photo : chaque carte montre l'illustration de sa catégorie, présentée comme telle. Envoyer des photos demanderait un stockage de fichiers et des contrôles dédiés.
+- Les annonces n'ont pas de photo : la page d'une annonce montre l'illustration de sa catégorie, présentée comme telle. Envoyer des photos demanderait un stockage de fichiers et des contrôles dédiés.
 - Restent à faire, et sont facultatifs : photos des annonces, signalement d'abus, expiration des réservations, anonymisation d'un compte, envoi d'emails.

@@ -6,7 +6,8 @@
     <title th:text="${titre} + ' · Don & Vous'">Don &amp; Vous</title>
     <meta name="description" content="Don & Vous : donnez et récupérez gratuitement des objets entre particuliers, près de chez vous.">
     <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
-    <link rel="preload" as="font" type="font/woff2" crossorigin th:href="@{/fonts/plus-jakarta-sans-latin.woff2}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin th:href="@{/fonts/source-sans-3-latin.woff2}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin th:href="@{/fonts/archivo-latin.woff2}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <!-- Le jeton CSRF n'est présent que pour un utilisateur connecté : les pages anonymes restent partageables par un cache. -->
     <th:block sec:authorize="isAuthenticated()" th:if="${_csrf != null}">
@@ -21,8 +22,13 @@
 
 <header class="bandeau" th:fragment="bandeau">
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>
-    <div class="conteneur">
-        <a class="logo" th:href="@{/}"><img th:src="@{/img/logo.svg}" alt="" width="36" height="36">Don <span>&amp;</span> Vous</a>
+    <!-- Manchette façon journal : le titre du site, puis la navigation entre deux filets. -->
+    <div class="conteneur manchette">
+        <p class="manchette__haut"><span>Dons entre particuliers</span><span>Près de chez vous</span><span>Gratuit, toujours</span></p>
+        <a class="logo" th:href="@{/}">Don <span>&amp;</span> Vous</a>
+        <p class="manchette__devise">Les petites annonces de ce qu'on donne à ses voisins</p>
+    </div>
+    <div class="conteneur barre-navigation">
         <!-- Affiché par le script sur petit écran ; sans JavaScript, le menu reste déplié. -->
         <button class="bouton-menu" type="button" aria-expanded="false" aria-controls="nav-principale" hidden>
             Menu<span class="pastille" th:if="${nbNotifications != null and nbNotifications > 0}" th:text="${nbNotifications}">2</span>
@@ -103,23 +109,20 @@
     <div class="alerte erreur" role="alert" th:if="${erreur}" th:text="${erreur}">Erreur</div>
 </div>
 
-<!-- Carte d'annonce. L'image est l'illustration de la catégorie : les annonces n'ont pas de photo. -->
-<article th:fragment="carteAnnonce(a)" class="carte-annonce">
-    <div class="carte-annonce__image">
-        <img th:src="@{/img/categories/{f}.svg(f=${a.categorie.illustration})}" alt="" loading="lazy" width="320" height="240">
-        <span th:replace="~{fragments/page :: disponibilite(${a.disponibilite}, ${a.disponibilite.libelle})}"></span>
-    </div>
-    <div class="carte-annonce__corps">
-        <p class="carte-annonce__categorie" th:text="${a.categorie.libelle}">Mobilier</p>
-        <h3><a th:href="@{/annonces/{id}(id=${a.id})}" th:text="${a.titre}">Vélo</a></h3>
-        <p class="carte-annonce__description" th:if="${a.description}" th:text="${a.description}">Description</p>
-    </div>
+<!-- Carte d'annonce, présentée comme une petite annonce de journal : numéro, rubrique, titre, lieu.
+     Une annonce réservée ou donnée porte un tampon dont le texte dit l'état, la couleur ne fait qu'accompagner. -->
+<article th:fragment="carteAnnonce(a)" class="carte-annonce"
+         th:classappend="${a.disponibilite.name() != 'DISPONIBLE'} ? 'indisponible'">
+    <p class="carte-annonce__entete">
+        <span class="numero" th:text="|N° ${#numbers.formatInteger(a.id, 4)}|">N° 0142</span>
+        <span class="carte-annonce__categorie" th:text="${a.categorie.libelle}">Mobilier</span>
+    </p>
+    <h3><a th:href="@{/annonces/{id}(id=${a.id})}" th:text="${a.titre}">Vélo</a></h3>
+    <p class="carte-annonce__description" th:if="${a.description}" th:text="${a.description}">Description</p>
     <div class="carte-annonce__pied">
-        <span class="lieu" th:if="${a.departementCode != null}">
-            <svg th:replace="~{fragments/page :: icone('lieu')}"></svg>
-            <span th:text="${a.ville != null ? a.ville + ' (' + a.departementCode + ')' : a.departementNom + ' (' + a.departementCode + ')'}">Lyon (69)</span>
-        </span>
-        <span class="lien-fleche" aria-hidden="true">Voir<svg th:replace="~{fragments/page :: icone('fleche')}"></svg></span>
+        <span class="lieu" th:if="${a.departementCode != null}"
+              th:text="${a.ville != null ? a.ville + ' (' + a.departementCode + ')' : a.departementNom + ' (' + a.departementCode + ')'}">Lyon (69)</span>
+        <span th:replace="~{fragments/page :: disponibilite(${a.disponibilite}, ${a.disponibilite.libelle})}"></span>
     </div>
 </article>
 
@@ -143,7 +146,7 @@
     <div class="conteneur">
         <div class="pied__grille">
             <div>
-                <a class="logo" th:href="@{/}"><img th:src="@{/img/logo.svg}" alt="" width="36" height="36">Don <span>&amp;</span> Vous</a>
+                <a class="logo" th:href="@{/}">Don <span>&amp;</span> Vous</a>
                 <p>Donnez une seconde vie à vos objets et trouvez gratuitement ce dont vous avez besoin, près de chez vous.</p>
             </div>
             <div>
