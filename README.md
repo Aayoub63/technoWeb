@@ -107,4 +107,4 @@ Sa mise en page reprend celle des petites annonces de la presse locale. L'applic
 illustrations SVG et les polices Archivo et Source Sans 3, sous licence SIL OFL (`static/img`, `static/fonts`).
 
 Le rapport (architecture, modèle de données, démarche, ressources, URL et méthodes) est remis en
-PDF dans l'archive ZIP, à côté de ce dépôt. `docs/rapport.md` en est la version de travail.
+PDF dans l'archive ZIP, à côté de ce dépôt.
