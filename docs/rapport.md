@@ -116,7 +116,7 @@ Les règles qui portent sur plusieurs lignes sont garanties par le code Java, av
 
 ### 5.1 Négociation de contenu
 
-Chaque URL a un contrôleur HTML (`produces=text/html`) et un contrôleur API (`produces=application/hal+json, application/json`), qui appellent le même service. Un navigateur demande `text/html` explicitement. Sans préférence (`*/*` ou pas d'`Accept`), le serveur répond en HAL. Un type impossible donne 406 et un corps au mauvais format 415. Les erreurs sont négociées de la même façon : `application/problem+json` (RFC 9457) ou une page HTML.
+Chaque URL a un contrôleur HTML (`produces=text/html`) et un contrôleur API (`produces=application/hal+json, application/json`), qui appellent le même service. Un navigateur demande `text/html` explicitement. Sans préférence (`*/*` ou pas d'`Accept`), le serveur répond en HAL. Un type impossible donne 406 et un corps au mauvais format 415. Les pages qui existent seulement en HTML, comme `GET /connexion` et `GET /inscription`, répondent donc 406 à un client sans préférence ; un navigateur n'est pas concerné. Les erreurs levées par les contrôleurs sont négociées de la même façon : `application/problem+json` (RFC 9457) pour l'API, une page HTML pour le site. Trois erreurs arrivent avant tout contrôleur : URL inconnue (404), méthode non permise (405) et `Content-Type` refusé (415). Elles gardent le JSON par défaut de Spring Boot (`timestamp`, `status`, `error`, `path`), avec le bon code HTTP.
 
 ### 5.2 Hypermédia
 
@@ -278,4 +278,6 @@ Commandes : `./tester.sh` (145 tests, sans Docker) et `./tester.sh postgres` (24
 - Une requête de modification sans jeton CSRF reçoit 403, même venant d'un visiteur anonyme, parce que Spring Security contrôle le CSRF avant l'authentification.
 - Une annonce masquée par la modération peut encore être servie par un cache partagé pendant 60 secondes au plus (la durée du `max-age`). Ce retard borné nous paraît acceptable pour une ressource publique.
 - Les annonces n'ont pas de photo : la page d'une annonce montre l'illustration de sa catégorie, présentée comme telle. Envoyer des photos demanderait un stockage de fichiers et des contrôles dédiés.
+- Sans en-tête `Accept`, les pages qui existent seulement en HTML (`/connexion`, `/inscription`) répondent 406, car le serveur choisit HAL par défaut.
+- Les erreurs 404 (URL inconnue), 405 et 415 renvoyées avant tout contrôleur n'utilisent pas le format `problem+json`, mais le JSON par défaut de Spring Boot.
 - Restent à faire, et sont facultatifs : photos des annonces, signalement d'abus, expiration des réservations, anonymisation d'un compte, envoi d'emails.
