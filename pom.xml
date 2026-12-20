@@ -13,7 +13,7 @@
     <artifactId>donetvous</artifactId>
     <version>1.0.0</version>
     <name>Don &amp; Vous</name>
-    <description>Plateforme de dons d'objets entre particuliers (TP Web serveur, Spring Boot)</description>
+    <description>Plateforme de dons d'objets entre particuliers (TP Technologie Web, Spring Boot)</description>
 
     <properties>
         <java.version>21</java.version>

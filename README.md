@@ -1,6 +1,6 @@
 # Don & Vous
 
-Plateforme de dons d'objets entre particuliers, réalisée pour le TP Web serveur (M2) avec Spring Boot.
+Plateforme de dons d'objets entre particuliers, réalisée pour le TP Technologie Web (M2) avec Spring Boot.
 L'application tourne seule, avec son serveur web et une base H2 embarqués ; en production, elle peut
 utiliser PostgreSQL. Les mêmes URL servent l'interface HTML, rendue côté serveur par Thymeleaf, et
 l'API hypermédia (HAL) : la négociation de contenu choisit la représentation.
@@ -59,7 +59,7 @@ derrière un reverse proxy. Pour un essai, Chrome et Firefox acceptent quand mê
 ## Lancer les tests
 
 ```bash
-./tester.sh            # 145 tests sur H2, sans Docker
+./tester.sh            # 147 tests sur H2, sans Docker
 ./tester.sh postgres   # + 24 tests sur un vrai PostgreSQL 17 (Testcontainers)
 ```
 
@@ -76,10 +76,13 @@ curl -s $B/                                   # racine hypermédia : liens vers 
 curl -s -c $C -b $C -H "X-CSRF-TOKEN: $(jeton)" \
      -d 'email=alice@exemple.test&motDePasse=demo-donetvous' $B/connexion   # 204
 curl -s -b $C "$B/annonces?departement=63&motCle=velo"                     # HAL paginé
-curl -s -b $C -D - -o /dev/null $B/annonces/1 | grep -i etag               # ETag
-curl -s -b $C -X PUT -H "X-CSRF-TOKEN: $(jeton)" -H 'If-Match: "0…"' \
-     -H 'Content-Type: application/json' -d @annonce.json $B/annonces/1     # 200, 412 ou 428
+E=$(curl -s -b $C -o annonce.json -D - $B/annonces/1 | grep -i '^etag:' | cut -d' ' -f2 | tr -d '\r')
+curl -s -b $C -X PUT -H "X-CSRF-TOKEN: $(jeton)" -H "If-Match: $E" \
+     -H 'Content-Type: application/json' -d @annonce.json $B/annonces/1     # 200
 ```
+
+La lecture enregistre l'annonce dans `annonce.json` et son ETag dans `E`. Le PUT renvoie la même
+représentation : il répond 200, puis 412 si on le rejoue avec l'ancien ETag, et 428 sans `If-Match`.
 
 ## Organisation du code
 

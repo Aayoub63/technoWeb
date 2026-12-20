@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -116,6 +117,32 @@ class HttpAnnoncesTest extends TestIntegration {
         mvc.perform(get("/annonces/{id}", annonce.getId()).accept(MediaType.TEXT_HTML).with(user(jeu.membre().principal())))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
                 .andExpect(header().doesNotExist(HttpHeaders.ETAG));
+    }
+
+    @Test
+    void un_visiteur_peut_faire_head_partout_ou_il_peut_faire_get() throws Exception {
+        Annonce annonce = jeu.annonce(jeu.membre(), "63");
+
+        for (String url : new String[] {"/", "/annonces", "/annonces/" + annonce.getId(), "/lots"}) {
+            mvc.perform(head(url).accept(MediaTypes.HAL_JSON)).andExpect(status().isOk());
+        }
+        mvc.perform(head("/annonces/{id}", annonce.getId()).accept(MediaTypes.HAL_JSON))
+                .andExpect(header().exists(HttpHeaders.ETAG));
+    }
+
+    @Test
+    void l_auteur_peut_renvoyer_en_put_la_representation_lue_en_get() throws Exception {
+        Personne auteur = jeu.membre();
+        Annonce annonce = jeu.annonce(auteur, "63");
+        MvcResult lecture = mvc.perform(get("/annonces/{id}", annonce.getId()).accept(MediaTypes.HAL_JSON)
+                        .with(user(auteur.principal()))).andReturn();
+
+        mvc.perform(put("/annonces/{id}", annonce.getId()).with(user(auteur.principal())).with(csrf())
+                        .header(HttpHeaders.IF_MATCH, lecture.getResponse().getHeader(HttpHeaders.ETAG))
+                        .contentType(MediaType.APPLICATION_JSON).accept(MediaTypes.HAL_JSON)
+                        .content(lecture.getResponse().getContentAsString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.departementCode").value("63"));
     }
 
     @Test

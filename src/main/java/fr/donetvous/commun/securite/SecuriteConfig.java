@@ -25,6 +25,9 @@ public class SecuriteConfig {
 
     private static final String MEMBRE = Role.MEMBRE.name();
     private static final String ADMIN = Role.ADMIN.name();
+    /** Lisibles sans compte, en GET comme en HEAD. */
+    private static final String[] PAGES_PUBLIQUES = {"/", "/annonces", "/annonces/*", "/lots", "/lots/*",
+            "/utilisateurs/*", "/csrf", ReponsesSecurite.PAGE_CONNEXION, ReponsesSecurite.PAGE_INSCRIPTION};
 
     @Bean
     SecurityFilterChain filtres(HttpSecurity http, LimiteurConnexions limiteur, LimiteurInscriptions limiteurInscriptions,
@@ -43,8 +46,8 @@ public class SecuriteConfig {
                 .requestMatchers("/moi/**", "/conversations/**").hasRole(MEMBRE)
                 .requestMatchers(HttpMethod.GET, "/annonces/nouvelle", "/annonces/*/modifier",
                         "/annonces/*/reservation", "/lots/nouveau", "/lots/*/reservation").hasRole(MEMBRE)
-                .requestMatchers(HttpMethod.GET, "/", "/annonces", "/annonces/*", "/lots", "/lots/*",
-                        "/utilisateurs/*", "/csrf", ReponsesSecurite.PAGE_CONNEXION, ReponsesSecurite.PAGE_INSCRIPTION).permitAll()
+                .requestMatchers(HttpMethod.GET, PAGES_PUBLIQUES).permitAll()
+                .requestMatchers(HttpMethod.HEAD, PAGES_PUBLIQUES).permitAll()
                 .requestMatchers(HttpMethod.POST, ReponsesSecurite.PAGE_INSCRIPTION).anonymous()
                 .requestMatchers("/annonces/**", "/lots/**").hasRole(MEMBRE)
                 .anyRequest().authenticated())
