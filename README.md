@@ -1,16 +1,17 @@
-# Don & Vous — plateforme de dons d'objets
+# Don & Vous
 
-TP Web serveur (M2) — Spring Boot. Application autonome : serveur web et base embarqués,
-PostgreSQL possible en production. Une interface HTML rendue côté serveur (Thymeleaf) et une
-API hypermédia (HAL) sont servies **sur les mêmes URL**, par négociation de contenu.
+Plateforme de dons d'objets entre particuliers, réalisée pour le TP Web serveur (M2) avec Spring Boot.
+L'application tourne seule, avec son serveur web et une base H2 embarqués ; en production, elle peut
+utiliser PostgreSQL. Les mêmes URL servent l'interface HTML, rendue côté serveur par Thymeleaf, et
+l'API hypermédia (HAL) : la négociation de contenu choisit la représentation.
 
-Membres du binôme : *à compléter*.
+Binôme : Ayoub Allili et Saad Belmouden.
 
 ## Prérequis
 
-- **JDK 21 ou plus récent** (testé avec le JDK 25). Les scripts le trouvent seuls, sinon définir `JAVA_HOME`.
-- **Accès Internet au premier lancement** : le wrapper Maven télécharge Maven et les dépendances.
-- **Docker** seulement pour la base PostgreSQL locale et les tests sur PostgreSQL (facultatifs).
+- un JDK 21 ou plus récent (testé avec le JDK 25). Les scripts le trouvent tout seuls, sinon il faut définir `JAVA_HOME` ;
+- un accès à Internet au premier lancement, le temps que le wrapper Maven télécharge Maven et les dépendances ;
+- Docker, uniquement pour la base PostgreSQL locale et les tests sur PostgreSQL, qui sont facultatifs.
 
 ## Lancer l'application
 
@@ -20,20 +21,20 @@ Membres du binôme : *à compléter*.
 ./lancer.sh
 ```
 
-Puis ouvrir <http://localhost:8080>. La base H2 est en mémoire : elle repart des données de
-démonstration à chaque lancement. Comptes de démonstration (fictifs, profil `dev` uniquement) :
+Ouvrir ensuite <http://localhost:8080>. La base H2 vit en mémoire et repart des données de
+démonstration à chaque lancement. Les comptes ci-dessous sont fictifs et n'existent qu'avec le profil `dev` :
 
 | Compte | Email | Mot de passe |
 |---|---|---|
 | Membre | `alice@exemple.test` (aussi `bruno@…`, `chloe@…`) | `demo-donetvous` |
 | Administrateur | `admin@donetvous.test` | `admin-demo-2026` |
 
-Les comptes de démonstration ont un genre déclaré différent, pour montrer les trois avatars du bandeau :
-Alice (féminin), Bruno (masculin), Chloé (non précisé, avatar neutre).
+Chaque compte de démonstration a déclaré un genre différent, ce qui montre les trois avatars du bandeau :
+Alice (féminin), Bruno (masculin) et Chloé (non précisé, avatar neutre).
 
 ### Avec PostgreSQL (profil `prod`)
 
-`compose.yaml` démarre un PostgreSQL 17 local ; ses identifiants ne servent qu'à cet essai.
+`compose.yaml` démarre un PostgreSQL 17 en local. Ses identifiants ne servent qu'à cet essai.
 
 ```bash
 docker compose up -d --wait
@@ -41,9 +42,9 @@ DB_URL=jdbc:postgresql://localhost:5432/donetvous DB_USER=donetvous DB_PASSWORD=
 ADMIN_EMAIL=admin@exemple.test ADMIN_MOT_DE_PASSE='une longue phrase secrète' ./lancer.sh prod
 ```
 
-Flyway crée le schéma au premier démarrage. Le compte administrateur est créé s'il n'existe pas
-encore ; les lancements suivants n'ont plus besoin de `ADMIN_EMAIL` ni de `ADMIN_MOT_DE_PASSE`.
-`docker compose down` arrête la base en gardant ses données (`down -v` les efface).
+Au premier démarrage, Flyway crée le schéma et l'application crée le compte administrateur s'il
+n'existe pas encore. Les lancements suivants n'ont plus besoin de `ADMIN_EMAIL` ni de
+`ADMIN_MOT_DE_PASSE`. `docker compose down` arrête la base et garde ses données ; `down -v` les efface.
 
 | Variable | Rôle |
 |---|---|
@@ -52,8 +53,8 @@ encore ; les lancements suivants n'ont plus besoin de `ADMIN_EMAIL` ni de `ADMIN
 | `PROXIES_DE_CONFIANCE` | adresses des reverse proxies autorisés à poser `X-Forwarded-*` |
 | `PORT` | port HTTP (8080 par défaut) |
 
-En production, le cookie de session est `Secure` : l'application doit être servie en HTTPS,
-derrière un reverse proxy. Les navigateurs acceptent ce cookie sur `http://localhost` pour un essai.
+En production, le cookie de session porte l'attribut `Secure` : il faut servir l'application en HTTPS,
+derrière un reverse proxy. Pour un essai, Chrome et Firefox acceptent quand même ce cookie sur `http://localhost`.
 
 ## Lancer les tests
 
@@ -64,8 +65,8 @@ derrière un reverse proxy. Les navigateurs acceptent ce cookie sur `http://loca
 
 ## Utiliser l'API (client en ligne de commande)
 
-L'authentification est la même pour tous les clients (session) ; toute requête qui modifie des
-données doit porter le jeton CSRF, à relire après la connexion.
+Tous les clients s'authentifient de la même façon, par session. Une requête qui modifie des données
+doit porter le jeton CSRF, qu'il faut relire après la connexion.
 
 ```bash
 B=http://localhost:8080; C=cookies.txt
@@ -82,8 +83,8 @@ curl -s -b $C -X PUT -H "X-CSRF-TOKEN: $(jeton)" -H 'If-Match: "0…"' \
 
 ## Organisation du code
 
-Monolithe modulaire, un paquet par fonctionnalité, chacun découpé en `domaine` /
-`application` / `web` :
+Le code forme un monolithe modulaire : un paquet par fonctionnalité, découpé en `domaine`,
+`application` et `web`.
 
 | Module | Rôle |
 |---|---|
@@ -98,11 +99,12 @@ Monolithe modulaire, un paquet par fonctionnalité, chacun découpé en `domaine
 | `administration` | modération (masquage, suspension) et journal |
 | `accueil` | page d'accueil (présentation, catégories, derniers dons, activité du membre) |
 
-Les règles d'architecture (pas de cycle entre modules, pas de repository dans les contrôleurs,
-journal en ajout seul…) sont vérifiées par `ArchitectureTest`.
+`ArchitectureTest` vérifie les règles d'architecture : pas de cycle entre modules, pas de repository
+dans les contrôleurs, un journal en ajout seul, entre autres.
 
-Interface : Thymeleaf, une feuille de style et un petit script, sans framework. Illustrations SVG et police
-Plus Jakarta Sans servies localement (`static/img`, `static/fonts`, licence SIL OFL).
+L'interface se limite à des gabarits Thymeleaf, une feuille de style et un petit script, sans framework.
+L'application sert elle-même les illustrations SVG et la police Plus Jakarta Sans, sous licence
+SIL OFL (`static/img`, `static/fonts`).
 
-Le rapport (architecture, modèle de données, démarche, ressources, URL et méthodes) est dans
-`docs/rapport.pdf`.
+Le rapport (architecture, modèle de données, démarche, ressources, URL et méthodes) est remis en
+PDF dans l'archive ZIP, à côté de ce dépôt. `docs/rapport.md` en est la version de travail.
